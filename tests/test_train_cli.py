@@ -102,24 +102,22 @@ class TestDryRunAgainstRealData:
         assert train_cli.main() == 0
         assert "dry run" in capsys.readouterr().out
 
-    def test_unregistered_model_exits_with_a_pointer_to_the_plan(
-        self, monkeypatch, capsys, tmp_path: Path
-    ) -> None:
-        """GKT and AKT arrive in Phase 2 weeks 6-7; the message must say so.
+    def test_an_unknown_model_name_lists_the_ones_that_exist(self) -> None:
+        """A typo in `model.name` must self-explain rather than crash opaquely.
 
-        Uses --dry-run so the check does not depend on a working CUDA runtime,
-        then builds the model directly -- that is the step which must fail.
+        Builds the model directly, which is the step that must fail; going
+        through the CLI would also require a working CUDA runtime.
         """
         from src.models.registry import build_from_config
 
-        config = load_config("akt_assist2009.yaml")
+        config = load_config("dkt_assist2009.yaml").with_overrides({"model.name": "dtk"})
         with pytest.raises(KeyError, match="Registered models"):
             build_from_config(config, n_concepts=124, n_questions=17752)
 
-    def test_the_implemented_models_are_registered(self) -> None:
+    def test_all_three_models_under_study_are_registered(self) -> None:
         from src.models.registry import available
 
-        assert {"dkt", "gkt"} <= set(available())
+        assert {"dkt", "gkt", "akt"} <= set(available())
 
     def test_a_graph_model_without_a_graph_block_is_refused(
         self, monkeypatch, capsys, tmp_path: Path

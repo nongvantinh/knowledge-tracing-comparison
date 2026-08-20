@@ -1,21 +1,29 @@
 # GKT (Nakagawa et al., 2019) on Junyi Academy (20,000-learner subsample).
 #
-# ⚠️ NOT YET FEASIBLE AT THESE SETTINGS. Measured on the project's 4 GB GPU:
-# 51.7 min/epoch (3,708 batches x 0.84 s), so a single fold to convergence is
-# roughly 26 hours. batch_size 8 runs out of memory. A decision is needed before
-# Phase 3 -- see docs/PLAN.md, Week 6. The three levers, in order of how little
-# they cost the comparison:
+# A DELIBERATELY NARROWED CONFIGURATION. At the emb/hidden 64 used on the other
+# three benchmarks this dataset measured 51.7 min/epoch (3,708 batches x 0.84 s)
+# at batch 4, and batch 8 ran out of memory -- roughly 26 hours for one fold on
+# the project's 4 GB GPU. The cause is structural rather than a tuning miss:
+# Junyi has 696 concepts against assist2009's 124, and GKT keeps a
+# (batch, concepts, hidden) state for all 200 steps to backpropagate through.
+# That 5.6x is exactly the O(C) memory term the proposal named as GKT's
+# weakness, showing up as predicted.
 #
-#   1. Narrow the state (hidden_size 32) -> batch 8 fits -> ~26 min/epoch.
-#   2. Subsample Junyi harder for GKT only, and say so in the report.
-#   3. Halve data.max_seq_len to 100 -> ~4x faster, but then GKT and DKT no
-#      longer see the same sequences on this dataset, which breaks the main
-#      comparison. Least attractive.
+# The fix chosen for Phase 3 (docs/PLAN.md, Week 6) narrows the state instead of
+# touching the data: hidden_size 32 halves the per-step activation, batch 8 then
+# fits, and GKT still sees exactly the same sequences as DKT and AKT. Measured
+# at these settings: 0.83 s/batch, peak 1,976 MiB, 1,993 batches = 27.5 min per
+# epoch, against 51.7 before. Batch 16 still runs out of memory, and the gain is
+# entirely in the batch count -- seconds per batch are unchanged, because the
+# 200-step loop is kernel-launch bound rather than compute bound.
 #
-# The cause is structural, not a tuning miss: Junyi has 696 concepts against
-# assist2009's 124, and GKT's per-step state is (batch, concepts, hidden) kept
-# for all 200 steps. That 5.6x is exactly the O(C) memory term the proposal
-# flagged as GKT's weakness, showing up as predicted.
+# The two rejected alternatives both damage the comparison: subsampling Junyi
+# further for GKT alone, or halving data.max_seq_len so the three models no
+# longer read the same histories.
+#
+# Chapter 4 must state that GKT alone runs at a narrower width on this dataset,
+# so its Junyi numbers are not a like-for-like capacity comparison with the
+# other two models.
 _base_:
   - _base.yaml
   - datasets/junyi.yaml
@@ -26,7 +34,7 @@ experiment:
 model:
   name: gkt
   emb_size: 64
-  hidden_size: 64
+  hidden_size: 32                # narrowed for this dataset only; see above
   dropout: 0.2
   graph:
     # Junyi is the only dataset where `prerequisite` and
@@ -42,4 +50,4 @@ model:
     symmetric: false
 
 train:
-  batch_size: 4                  # 8 runs out of memory; see the note above
+  batch_size: 8                  # 16 still OOMs; peak 1,976 MiB of 3.68 GiB at 8

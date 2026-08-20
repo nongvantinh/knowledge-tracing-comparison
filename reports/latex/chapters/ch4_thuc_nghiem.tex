@@ -79,6 +79,20 @@ sống} nhiều hơn là đo cường độ của chúng.
 
 \section{RQ3 --- Đóng góp của cơ chế chú ý trong AKT}
 \label{sec:rq3}
+
+\begin{remark}[Ba bậc ablation, không phải hai]
+Cài đặt tách \emph{suy giảm theo khoảng cách} khỏi \emph{khoảng cách nhận biết ngữ
+cảnh}, nên RQ3 quét được một thang ba bậc chứ không phải một công tắc bật/tắt:
+(i) chú ý tích vô hướng thông thường, không suy giảm;
+(ii) suy giảm theo khoảng cách vị trí thô $|t-\tau|$;
+(iii) suy giảm theo khoảng cách nhận biết ngữ cảnh
+$d(t,\tau) = |t-\tau| \cdot \sum_{t' > \tau} \gamma_{t,t'}$ như bài báo gốc.
+Bậc (ii) là bậc mà bài báo gốc không báo cáo, và nó là bậc tách được câu hỏi
+\emph{``lãng quên có ích không''} khỏi câu hỏi \emph{``lãng quên theo ngữ cảnh có
+hơn lãng quên theo vị trí không''}. Nhúng Rasch được tắt độc lập bằng
+\texttt{use\_rasch}, cho tổng cộng $3 \times 2$ biến thể.
+\end{remark}
+
 % TODO: Kết quả ablation (bỏ Rasch / attention chuẩn / bỏ suy giảm khoảng cách)
 % và trực quan hóa bản đồ attention.
 % \input{tables/akt_ablation}

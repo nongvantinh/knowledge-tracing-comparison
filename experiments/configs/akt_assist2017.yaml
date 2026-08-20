@@ -1,0 +1,29 @@
+# AKT (Ghosh et al., 2020) on ASSISTments2017.
+_base_:
+  - _base.yaml
+  - datasets/assist2017.yaml
+
+experiment:
+  name: akt_assist2017
+
+model:
+  name: akt
+  d_model: 256
+  d_ff: 1024
+  n_blocks: 1
+  n_heads: 8
+  dropout: 0.05
+  final_fc_dim: 512
+  kq_same: true
+  separate_qa: false
+  use_rasch: true
+  monotonic_attention: true
+  distance_decay: true
+  l2_reg: 1.0e-5
+
+# Median true length 441, so nearly every sequence fills the 200-step window and
+# the O(L^2) attention cost is paid in full on almost every batch -- unlike
+# assist2009, where the median sequence is 26 steps long.
+train:
+  learning_rate: 1.0e-3
+  batch_size: 24

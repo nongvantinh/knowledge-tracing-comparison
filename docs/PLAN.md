@@ -464,11 +464,102 @@ duy nhất đề tài đưa Junyi vào — chưa chạy được.
 
 | # | Công việc |
 |:-:|-----------|
-| 2.4.1 | Cài `src/models/akt.py`: nhúng Rasch `q̃ = c_q + μ_q · d_c` (khái niệm + độ khó nhân biến thiên) |
-| 2.4.2 | Cơ chế **monotonic attention** với suy giảm theo khoảng cách theo ngữ cảnh: `α ∝ exp(−θ · d(t, τ))` |
-| 2.4.3 | Kiến trúc 2 khối encoder (câu hỏi, tri thức) + 1 khối knowledge retriever, có masking nhân quả (causal mask) |
-| 2.4.4 | Kiểm thử: khẳng định attention **không nhìn về tương lai**; xác nhận tham số `θ` học được > 0 |
-| 2.4.5 | Xử lý bộ dữ liệu không có `question_id` (chỉ có khái niệm) → chạy chế độ *concept-only* và ghi rõ trong báo cáo |
+| 2.4.1 | ✅ **Xong.** `src/models/akt.py`: nhúng Rasch `x_t = c_{c_t} + μ_{q_t} · d_{c_t}`, cộng nhúng tương tác `y_t` cũng mang số hạng độ khó. Phạt L2 tính **trên các câu hỏi xuất hiện trong batch**, đúng bài báo, chứ không phải trên toàn bảng nhúng |
+| 2.4.2 | ✅ **Xong.** `α ∝ exp(−θ · d(t, τ))` với `θ = softplus(·)` nên **không bao giờ âm** theo cấu trúc; `d(t,τ)` là khoảng cách nhận biết ngữ cảnh, `detach()` khỏi đồ thị gradient đúng như bản cài đặt gốc |
+| 2.4.3 | ✅ **Xong.** 3 chồng attention: question encoder và knowledge encoder nhìn `τ ≤ t`, knowledge retriever nhìn **`τ < t` nghiêm ngặt** (nếu không sẽ thấy chính câu trả lời đang dự đoán). Vị trí 0 của retriever bị ép về 0 thay vì để softmax trên một hàng bị che hoàn toàn |
+| 2.4.4 | ✅ **Xong — 41 test trong `tests/test_akt.py`.** Gồm cả `assert_causal()`, kiểm tra vị trí `t` **không** nhìn được `question[t+2]`, và `θ ≥ 0` ở mọi giá trị thô |
+| 2.4.5 | ✅ **Xong.** Cả 4 bộ đều **có** `question_id`, nên chế độ concept-only không phải là ràng buộc dữ liệu mà là **biến ablation của RQ3** (`use_rasch: false`) — đã có test xác nhận khi tắt Rasch thì mã số câu hỏi bị bỏ qua hoàn toàn |
+| 2.4.6 | ✅ **Xong.** Đủ 4 file cấu hình `akt_*.yaml`, cả 4 pass `--dry-run`; smoke test + chạy thật 1 fold trên `assist2009` và `statics2011` |
+
+**Kết quả Tuần 7 (20/08/2026) — AKT, fold 0.** Lần đầu có đủ ba mô hình trên cùng
+một phần chia, cùng một early stopping, cùng một bộ chỉ số.
+
+`statics2011` (98 khái niệm, 1.223 câu hỏi, trung vị chuỗi 634):
+
+| | DKT | GKT | **AKT** |
+|---|---:|---:|---:|
+| Test AUC | 0,7590 | 0,7661 | **0,8007** |
+| Test ACC | 0,7672 | 0,7686 | **0,7819** |
+| Baseline đoán-luôn-đa-số | 0,7477 | 0,7477 | 0,7477 |
+| Giây/epoch | 0,26 | 38,22 | 3,22 |
+| Đỉnh VRAM | 108 MiB | 1.733 MiB | 865 MiB |
+| Tham số | 110.599 | 170.801 | **2.093.025** |
+| Epoch tốt nhất / tổng | 30 / 41 | 24 / 35 | 26 / 37 |
+| Tổng thời gian 1 fold | 11 giây | 22,3 phút | 2,0 phút |
+
+`assist2009` (123 khái niệm, 17.751 câu hỏi, trung vị chuỗi 26):
+
+| | DKT | GKT | **AKT** |
+|---|---:|---:|---:|
+| Test AUC | 0,8200 | **0,8258** | 0,8241 |
+| Test ACC | 0,7718 | **0,7778** | 0,7744 |
+| Baseline đoán-luôn-đa-số | 0,6661 | 0,6661 | 0,6661 |
+| Giây/epoch | 0,51 | 160,52 | 13,20 |
+| Đỉnh VRAM | 190 MiB | 2.157 MiB | 865 MiB |
+| Tham số | 118.124 | 178.301 | **2.122.353** |
+| Epoch tốt nhất / tổng | 18 / 29 | 23 / 34 | 26 / 37 |
+| Tổng thời gian 1 fold | 15 giây | 91 phút | 8,1 phút |
+
+**Phát hiện chính: AKT thắng đậm ở `statics2011` nhưng chỉ ngang bằng ở
+`assist2009`.** Chênh lệch không nhỏ và không cùng dấu với trực giác "mô hình mới
+hơn thì tốt hơn ở mọi nơi":
+
+| | AKT − DKT | AKT − GKT |
+|---|---:|---:|
+| `statics2011` | **+0,0417** | **+0,0346** |
+| `assist2009` | +0,0041 | −0,0017 |
+
+Hai đặc trưng của bộ dữ liệu giải thích được chiều này, và cả hai đều là biến mà đề
+cương đã đưa vào RQ1/RQ3:
+
+1. **Độ dài chuỗi.** `statics2011` có trung vị 634 tương tác/chuỗi, tức gần như mọi
+   chuỗi lấp đầy cửa sổ 200 bước; `assist2009` có trung vị 26. Attention chỉ có gì
+   để khai thác khi có lịch sử dài, còn đúng ở chỗ đó thì LSTM của DKT suy giảm trí
+   nhớ. Đây chính là giả thuyết RQ1, và nó xuất hiện ngay ở 1 fold.
+2. **Mật độ bằng chứng cho tham số Rasch.** `statics2011` có 189.292 tương tác trên
+   1.223 câu hỏi ≈ **155 lượt/câu hỏi**; `assist2009` có 337.550 trên 17.751 ≈ **19
+   lượt/câu hỏi**. Độ khó `μ_q` là một tham số ước lượng từ dữ liệu, nên ở
+   `assist2009` phần lớn câu hỏi đóng góp gần như nhiễu. → **RQ3 phải báo cáo số
+   lượt/câu hỏi bên cạnh kết quả ablation `use_rasch`**, nếu không sẽ quy nhầm một
+   giới hạn dữ liệu thành một giới hạn kiến trúc.
+
+**Chi phí đi theo trục khác nhau, không theo một trục "mô hình mới thì đắt hơn".**
+AKT có **12 lần** số tham số của GKT nhưng chạy **nhanh hơn 12 lần** mỗi epoch trên
+`assist2009`. Lý do là hình dạng phép tính, không phải kích thước: attention xử lý
+cả chuỗi song song trong vài lần gọi kernel lớn, còn GKT phải chạy vòng lặp Python
+200 bước tuần tự. → **Bảng chi phí ở Chương 4 không được chỉ có cột "số tham số".**
+Ba trục cần tách riêng: số tham số, giây/epoch, đỉnh VRAM — ba mô hình xếp hạng
+*khác nhau* trên ba trục đó.
+
+Hệ quả thực dụng cho Giai đoạn 3: AKT có chi phí gần như **không đổi theo số khái
+niệm** (O(batch · heads · L²)), nên trên Junyi với 696 khái niệm nó vẫn chạy đủ
+chiều rộng, trong khi GKT phải thu hẹp còn `hidden_size` 32. Điều này phải được nêu
+rõ khi đọc dòng Junyi, vì ở đó GKT không còn được so sánh ở cùng năng lực mô hình.
+
+⚠️ Vẫn là **một fold, một seed**. Chênh lệch +0,0417 lớn hơn hẳn mức nhiễu thường
+thấy nên nhiều khả năng thật, nhưng −0,0017 trên `assist2009` thì hoàn toàn nằm
+trong nhiễu và **không được đọc là "GKT hơn AKT"**. Giai đoạn 3 (3 seed × 5 fold)
+mới kết luận được.
+
+**Vấn đề gặp phải.**
+
+1. **Sai lệch căn chỉnh đầu ra giữa AKT và hai mô hình kia.** AKT dự đoán bước `t`
+   tại vị trí `t` (câu hỏi sắp phục vụ là đã biết, chỉ câu trả lời là chưa), trong
+   khi hợp đồng chung của dự án là vị trí `t` chấm bước `t+1`. Đã xử lý bằng **một
+   phép dịch trái ở cuối `forward`**, giữ nguyên các khối attention đúng bài báo.
+   Nếu dịch bằng cách đưa input đã dịch vào thì mặt nạ nhân quả của knowledge
+   retriever sẽ bỏ mất tương tác `t` vốn đã biết — sai lặng lẽ.
+2. **Khối question-encoder không dùng feed-forward.** Bản cài đặt gốc vẫn tạo lớp
+   đó rồi không bao giờ gọi. Ở đây nó là cờ lúc khởi tạo, nên tham số chết không
+   lọt vào bảng chi phí Chương 4 — vốn là một trong ba trục so sánh.
+3. **`softplus(θ)` tràn dưới về đúng 0 ở giá trị thô rất âm.** Kiểm tra ban đầu
+   viết là `θ > 0` và fail. Tính chất đúng là **`θ` không bao giờ âm**: tràn dưới
+   cho ra trường hợp "không suy giảm", chứ không bao giờ đảo dấu thành "chú ý tăng
+   theo khoảng cách". Test đã sửa theo đúng tính chất đó.
+4. **Phạt L2 của Rasch là theo batch, không theo tham số.** Ghosh et al. phạt các
+   giá trị độ khó *xuất hiện trong batch*. `forward` lưu lại và `regularisation()`
+   trả về, nên dòng `loss + model.regularisation()` của trainer vẫn không cần biết
+   nó đang chạy mô hình nào.
 
 ### Tuần 8 — Kiểm thử tích hợp & tái hiện kết quả
 
@@ -478,7 +569,7 @@ duy nhất đề tài đưa Junyi vào — chưa chạy được.
 | 2.5.2 | Đối chiếu chéo với `pykt-toolkit` trên cùng phần chia dữ liệu → xác nhận sai lệch AUC ≤ 0.01 |
 | 2.5.3 | Kiểm tra tái lập: cùng seed → cùng kết quả; 3 seed khác nhau → báo cáo trung bình ± độ lệch chuẩn |
 | 2.5.4 | Hoàn thiện `scripts/train.py`, `scripts/evaluate.py`, `scripts/run_all_experiments.sh` |
-| 2.5.5 | Chốt lại 12 file cấu hình cơ sở (3 mô hình × 4 bộ dữ liệu) trong `experiments/configs/` |
+| 2.5.5 | ✅ **Xong.** Đủ 12 file cấu hình cơ sở (3 mô hình × 4 bộ dữ liệu) trong `experiments/configs/`, cả 12 pass `--dry-run`. Một ngoại lệ phải nêu trong báo cáo: `gkt_junyi` chạy ở `hidden_size: 32` thay vì 64 |
 
 ## 2.2. Sản phẩm đầu ra Giai đoạn 2
 

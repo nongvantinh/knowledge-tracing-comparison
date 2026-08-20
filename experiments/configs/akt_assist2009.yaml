@@ -13,12 +13,17 @@ model:
   n_blocks: 1
   n_heads: 8
   dropout: 0.05
+  final_fc_dim: 512
   kq_same: true
+  separate_qa: false             # the paper's released default
   use_rasch: true                # ablated in RQ3
   monotonic_attention: true      # ablated in RQ3
   distance_decay: true           # ablated in RQ3
   l2_reg: 1.0e-5                 # AKT-specific regularisation
 
+# 17,751 questions, the largest question vocabulary of the four: the Rasch
+# scalar is what makes that affordable, at one parameter per question instead
+# of one 256-vector.
 train:
   learning_rate: 1.0e-3
-  batch_size: 24                 # smaller: attention memory is O(L^2)
+  batch_size: 24                 # attention memory is O(batch * heads * L^2)

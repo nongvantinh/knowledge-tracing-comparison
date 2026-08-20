@@ -1,0 +1,29 @@
+# AKT (Ghosh et al., 2020) on Statics2011.
+_base_:
+  - _base.yaml
+  - datasets/statics2011.yaml
+
+experiment:
+  name: akt_statics2011
+
+model:
+  name: akt
+  d_model: 256
+  d_ff: 1024
+  n_blocks: 1
+  n_heads: 8
+  dropout: 0.05
+  final_fc_dim: 512
+  kq_same: true
+  separate_qa: false
+  use_rasch: true
+  monotonic_attention: true
+  distance_decay: true
+  l2_reg: 1.0e-5
+
+# Only 333 learners and 1,223 questions. The smallest benchmark of the four, so
+# the Rasch difficulties see the least evidence per question here; RQ3's
+# use_rasch ablation should bite hardest on this dataset.
+train:
+  learning_rate: 1.0e-3
+  batch_size: 24

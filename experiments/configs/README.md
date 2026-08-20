@@ -26,11 +26,13 @@ uv run python scripts/train.py --config experiments/configs/dkt_junyi.yaml --dry
 |-------|:----------:|:----------:|:-----------:|:-----:|
 | dkt   | ✅ | ✅ | ✅ | ✅ |
 | gkt   | ✅ | ✅ | ✅ | ⚠️ |
-| akt   | ✅ | ⬜ | ⬜ | ⬜ |
+| akt   | ✅ | ✅ | ✅ | ✅ |
 
-⚠️ `gkt_junyi` is written and loads, but a full fold measures ~26 hours on the
-project's 4 GB GPU. The file carries the measurements and the three ways to make
-it feasible; a decision is needed before Phase 3.
+⚠️ `gkt_junyi` runs at a deliberately narrowed `hidden_size: 32`, which is the
+only one of the four GKT configs not at full width. At the width used elsewhere
+a fold measured ~26 hours on the project's 4 GB GPU; narrowed it is ~27.5
+min/epoch. The file carries the measurements and the two rejected alternatives.
+Chapter 4 must say so beside GKT's Junyi row.
 
 All four DKT configs are trained and verified (`dkt_assist2009`: test AUC 0.8200
 on fold 0). GKT is implemented and trained on two of them — `gkt_statics2011`

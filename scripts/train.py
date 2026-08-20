@@ -272,8 +272,8 @@ def main() -> int:
     except KeyError as error:
         print(
             f"[fail] {error}\n"
-            "       Models arrive in Phase 2 weeks 5-7 (docs/PLAN.md). Until then use "
-            "--dry-run to verify the pipeline."
+            "       Check model.name in the config against the registered names "
+            "above; --dry-run verifies the rest of the pipeline without one."
         )
         return 3
 

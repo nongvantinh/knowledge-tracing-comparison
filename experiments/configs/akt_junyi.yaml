@@ -1,0 +1,30 @@
+# AKT (Ghosh et al., 2020) on Junyi Academy (20,000-learner subsample).
+_base_:
+  - _base.yaml
+  - datasets/junyi.yaml
+
+experiment:
+  name: akt_junyi
+
+model:
+  name: akt
+  d_model: 256
+  d_ff: 1024
+  n_blocks: 1
+  n_heads: 8
+  dropout: 0.05
+  final_fc_dim: 512
+  kq_same: true
+  separate_qa: false
+  use_rasch: true
+  monotonic_attention: true
+  distance_decay: true
+  l2_reg: 1.0e-5
+
+# Unlike GKT, AKT runs at full width here: its cost is O(batch * heads * L^2)
+# and does not grow with the 696-concept vocabulary at all. This is the clearest
+# case in the study of the two models' costs scaling along different axes, and
+# Chapter 4 should say so beside the Junyi row.
+train:
+  learning_rate: 1.0e-3
+  batch_size: 24

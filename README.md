@@ -235,13 +235,26 @@ nên mỗi dữ kiện chỉ khai báo một lần (xem
 ghi đè được, và bản cấu hình **đã hợp nhất** được lưu cạnh kết quả — thứ khiến một
 lần chạy tái lập được là bản đó, không phải file gốc.
 
-**Trạng thái mô hình:** `dkt` ✅ · `gkt` ✅ · `akt` ⬜ (Giai đoạn 2 tuần 7).
-Với mô hình chưa cài, `--dry-run` vẫn kiểm chứng được cấu hình, dữ liệu và tính
-toàn vẹn phần chia.
+**Trạng thái mô hình:** `dkt` ✅ · `gkt` ✅ · `akt` ✅ — cả ba đã cài, có test và
+đã chạy thật ít nhất một fold. `--dry-run` vẫn hữu ích để kiểm chứng cấu hình,
+dữ liệu và tính toàn vẹn phần chia trước khi tốn GPU.
 
-**Kết quả DKT hiện có** — ASSISTments2009, fold 0: test **AUC 0,8200 · ACC 0,7718**
-(baseline đoán-luôn-đa-số 0,6661), 0,58 giây/epoch, đỉnh VRAM 190 MiB. Xem lưu ý về
-việc **chưa** so sánh được với pyKT tại [`docs/PLAN.md`](docs/PLAN.md) mục Tuần 5.
+**Kết quả 1 fold hiện có** (fold 0, một seed — chưa phải kết quả chính thức):
+
+| Test AUC | DKT | GKT | AKT | Baseline |
+|---|---:|---:|---:|---:|
+| ASSISTments2009 | 0,8200 | **0,8258** | 0,8241 | 0,6661 |
+| Statics2011 | 0,7590 | 0,7661 | **0,8007** | 0,7477 |
+
+| Giây/epoch · đỉnh VRAM | DKT | GKT | AKT |
+|---|---:|---:|---:|
+| ASSISTments2009 | 0,51 · 190 MiB | 160,52 · 2.157 MiB | 13,20 · 865 MiB |
+| Statics2011 | 0,26 · 108 MiB | 38,22 · 1.733 MiB | 3,22 · 865 MiB |
+
+Ba mô hình **xếp hạng khác nhau trên ba trục chi phí** (số tham số, thời gian, bộ
+nhớ): AKT có gấp 12 lần số tham số của GKT nhưng chạy nhanh hơn 12 lần mỗi epoch.
+Xem phân tích ở [`docs/PLAN.md`](docs/PLAN.md) mục Tuần 7, và lưu ý về việc **chưa**
+so sánh được với pyKT tại mục Tuần 5.
 
 <details>
 <summary><b>Sự cố thường gặp: cuDNN version mismatch</b></summary>
