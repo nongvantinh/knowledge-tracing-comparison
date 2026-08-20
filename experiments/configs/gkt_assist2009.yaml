@@ -18,5 +18,13 @@ model:
     prune_threshold: 0.0         # varied in RQ2 (docs/PLAN.md, Week 10)
     symmetric: false
 
+# assist2009: 124 concepts. Measured fold 0: 160.5 s/epoch, peak 2156.9 MiB,
+# 34 epochs (best 23) = 91 min for one fold. Test AUC 0.8258.
 train:
-  batch_size: 32                 # smaller: GKT memory cost is O(C^2)
+  # Measured on the project's 4 GB GPU (see docs/PLAN.md, Week 6). GKT keeps a
+  # (batch, concepts, hidden) state at each of the 200 steps and retains them
+  # all for backpropagation, so batch size is set by that product, not by the
+  # parameter count. Time per batch is nearly independent of batch size -- the
+  # step loop is kernel-launch bound, not compute bound -- so the largest batch
+  # that fits is also the fastest, and 16 leaves headroom against fragmentation.
+  batch_size: 16

@@ -38,7 +38,10 @@ class Profile:
         }
 
 
-class profile_region(AbstractContextManager["profile_region"]):
+# Lowercase on purpose: it reads as a statement at the call site
+# (`with profile_region(...)`), the same convention the standard library uses for
+# contextlib.suppress and torch uses for torch.no_grad.
+class profile_region(AbstractContextManager["profile_region"]):  # noqa: N801
     """Time a block and record its peak CUDA allocation.
 
     Usage::

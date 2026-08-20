@@ -69,7 +69,7 @@ GĐ4:                                             ██████████
 | 1.3.4 | `src/data/dataset.py`: `torch.utils.data.Dataset` + `collate_fn` trả về tensor đã đệm kèm mask | ✅ **Đã hoàn thành + có test.** `KTBatch` là một kiểu batch duy nhất cho cả 3 mô hình; `build_bundle()` đọc `splits.json` thay vì tự chia lại nên không thể rò rỉ học sinh |
 | 1.3.5 | `src/data/graph_builder.py`: dựng đồ thị khái niệm cho GKT theo **4** phương án — (a) *dense*, (b) *transition*, (c) *prerequisite* = bản đồ tri thức chuyên gia, (d) *prerequisite_annotated* = gán nhãn đám đông (c, d chỉ có ở Junyi) | ✅ **Đã hoàn thành + có test.** Kèm `prune()` / `density()` / `describe()` để quét mật độ cho RQ2 |
 | 1.3.6 | `src/utils/`: `paths.py`, `plotting.py`, `config.py`, `seed.py`, `logging.py` | ✅ **Đã hoàn thành cả 5.** `config.py` nạp YAML phân tầng và **từ chối** cấu hình sai trước khi chạm dữ liệu; `seed.py` cố định cả Python/NumPy/Torch |
-| 1.3.7 | Unit test cho tiền xử lý và chia tập (kiểm tra không rò rỉ học sinh) | ✅ **214 test pass** — `tests/test_loader.py`, `test_preprocessor.py`, `test_graph_builder.py`; bổ sung reader Junyi, lấy mẫu con và hai đồ thị tiền đề |
+| 1.3.7 | Unit test cho tiền xử lý và chia tập (kiểm tra không rò rỉ học sinh) | ✅ **242 test pass** — `tests/test_loader.py`, `test_preprocessor.py`, `test_graph_builder.py`; bổ sung reader Junyi, lấy mẫu con và hai đồ thị tiền đề |
 | 1.3.8 | Lưu dữ liệu đã xử lý ra `data/processed/<dataset>/` kèm `meta.json` | ✅ **Đã hoàn thành** — `sequences.npz`, `splits.json`, `concept_vocab.json`, `question_vocab.json`, `meta.json`, `graph_*.npz`, `graph_stats.json` |
 
 ## 1.2. Sản phẩm đầu ra Giai đoạn 1
@@ -335,20 +335,130 @@ bất đồng về tỉ lệ lấy mẫu.
 
 | # | Công việc |
 |:-:|-----------|
-| 2.2.1 | Cài `src/models/dkt.py`: nhúng one-hot/embedding tương tác `x_t = (q_t, a_t)` với `2C` chiều → LSTM → lớp tuyến tính `C` đầu ra → sigmoid |
-| 2.2.2 | Tùy chọn biến thể RNN/GRU/LSTM để so sánh phụ |
-| 2.2.3 | Kiểm thử tính đúng: overfit chủ ý một batch nhỏ (loss → ~0), kiểm tra hình dạng tensor, kiểm tra mask |
-| 2.2.4 | Chạy baseline trên ASSISTments2009, đối chiếu AUC với pyKT (kỳ vọng ≈ 0.74–0.76) |
+| 2.2.1 | ✅ **Xong.** `src/models/dkt.py`: nhúng học được trên bảng chữ cái `2C` (kèm tuỳ chọn `use_one_hot` đúng bài báo gốc) → LSTM → `C` đầu ra → sigmoid. Đọc kết quả tại **`concept[t+1]`**, không phải `concept[t]` |
+| 2.2.2 | ✅ **Xong.** `rnn_type: lstm \| gru \| rnn`, có test cho cả ba |
+| 2.2.3 | ✅ **Xong — 23 test.** Overfit mẫu tất định (loss < 0,1), hình dạng, mask, gradient, `assert_causal()`, và test riêng bắt lỗi đọc sai chỉ số đầu ra |
+| 2.2.4 | ⚠️ **Đã chạy, số cao hơn kỳ vọng.** Fold 0: **valid AUC 0,8228 · test AUC 0,8200**. Kỳ vọng 0,74–0,76 lấy từ pyKT nhưng tiền xử lý hai bên **chưa khớp** → đối chiếu thật là task 2.5.2 (Tuần 8). Xem phân tích bên dưới |
+
+**Kết quả Tuần 5 (20/08/2026) — DKT trên ASSISTments2009, fold 0.**
+
+| Chỉ số | Valid | Test |
+|---|---:|---:|
+| AUC | **0,8228** | **0,8200** |
+| ACC | 0,7733 | 0,7718 |
+| Baseline đoán-luôn-đa-số | 0,6567 | 0,6661 |
+| Chênh lệch ACC so với baseline | +0,1166 | +0,1057 |
+| RMSE | 0,3927 | 0,3921 |
+
+Epoch tốt nhất **18**, early stop ở epoch 28 (patience 10). **0,58 giây/epoch**, tổng
+16,8 giây, **đỉnh VRAM 189,7 MiB**, 118.124 tham số. Chạy lại cùng seed cho **đúng cùng
+con số** — thoả tiêu chí tái lập 2.5.3.
+
+⚠️ **AUC cao hơn mốc 0,74–0,76 mà đề cương lấy từ pyKT.** Không được đọc đây là "vượt
+pyKT": hai bên chưa dùng cùng tiền xử lý nên chưa so sánh được. Đo trực tiếp trên tập
+test của ta cho thấy nguyên nhân nằm ở **cấu trúc dữ liệu chứ không ở mô hình**:
+
+* **36,0%** số mục tiêu được chấm lặp lại **cả khái niệm lẫn đáp án** của bước ngay
+  trước; **71,6%** lặp lại đáp án. Học sinh ASSISTments làm đi làm lại cùng một kỹ năng
+  cho tới khi đạt thành thạo, nên phần lớn bước kế tiếp đoán được gần như tầm thường.
+* Hai lựa chọn tiền xử lý của ta khuếch đại hiệu ứng đó: **bung multi-skill** (một bản
+  ghi nhiều kỹ năng thành nhiều dòng liên tiếp *cùng đáp án*) và **cắt chuỗi dài thành
+  cửa sổ** thay vì chặt đuôi.
+
+→ **Việc phải làm ở task 2.5.2 (Tuần 8):** dựng một bản tiền xử lý khớp quy ước pyKT
+(tắt bung multi-skill, dùng giao thức cửa sổ của họ) rồi so AUC trên **cùng phần chia**.
+Chỉ khi đó con số mới đối chiếu được. Trước lúc đó, mọi bảng trong báo cáo phải ghi rõ
+AUC của ta đo trên tiền xử lý của ta.
 
 ### Tuần 6 — GKT (Nakagawa et al., 2019)
 
 | # | Công việc |
 |:-:|-----------|
-| 2.3.1 | Cài `src/models/gkt.py`: khối *aggregate* (gộp trạng thái khái niệm đang tương tác), *update* (MLP/GRU cập nhật nút), *predict* (dự đoán từ trạng thái nút) |
-| 2.3.2 | Lan truyền thông điệp trên đồ thị bằng `torch-geometric` (`MessagePassing`) hoặc nhân ma trận kề thưa |
-| 2.3.3 | Hỗ trợ nạp cả 3 biến thể đồ thị từ Giai đoạn 1 (dense / transition / prerequisite) |
-| 2.3.4 | Kiểm thử: đồ thị đơn vị (identity) phải cho hành vi tương đương DKT theo từng khái niệm — phép thử tính đúng quan trọng |
-| 2.3.5 | Tối ưu bộ nhớ: GKT có chi phí `O(C²)`; áp dụng ma trận thưa và giới hạn bậc nút nếu cần |
+| 2.3.1 | ✅ **Xong.** `src/models/gkt.py`: aggregate (trạng thái khái niệm được trả lời + nhúng tương tác) → update (MLP `f_self` / `f_neighbour` + GRUCell dùng chung) → predict (đọc tại `concept[t+1]`) |
+| 2.3.2 | ✅ **Xong — dùng nhân ma trận kề dày**, không dùng `torch-geometric`. Lý do: RQ2 quét cả biến thể `dense` (mọi cặp khái niệm nối nhau) nên đường đi thưa không giúp gì ở đúng trường hợp tốn nhất, mà lại làm chi phí khác nhau giữa các loại đồ thị — hỏng chính bảng so sánh chi phí |
+| 2.3.3 | ✅ **Xong — cả 4 biến thể.** `graph_for_config()` trong `graph_builder.py` là **nơi duy nhất** biến khối `model.graph` thành ma trận, nên huấn luyện / đánh giá / quét RQ2 không thể bất đồng về đồ thị đã dùng. Kèm `prune_threshold` và `symmetric` |
+| 2.3.4 | ✅ **Xong.** Đồ thị rỗng chỉ cập nhật đúng khái niệm vừa trả lời; khái niệm không có cạnh vào giữ nguyên **chính xác** trạng thái cũ (GRU nhận input 0 vẫn tự trôi — đã chặn bằng cổng `touched`) |
+| 2.3.5 | ⚠️ **Đã đo, chưa giải quyết cho Junyi.** Trần bộ nhớ **không** phải ma trận kề `O(C²)` mà là activation `(batch, C, hidden)` giữ lại qua **cả 200 bước** để lan truyền ngược. Chi tiết + ba phương án ở ghi chú Tuần 6 |
+| 2.3.6 | ✅ **Xong.** Chạy thật 1 fold trên `statics2011` và `assist2009` (smoke test trước, rồi chạy đầy đủ tới dừng sớm). Số liệu ở bảng ngay dưới. Kèm 29 test trong `tests/test_gkt.py`: hình dạng, nhân quả, gradient, nút cô lập, và cả 4 `graph_type` |
+
+**Kết quả Tuần 6 (20/08/2026) — GKT, đồ thị `transition`, fold 0.**
+
+`statics2011` (99 khái niệm, đồ thị thưa nhất: ρ = 0,096):
+
+| | DKT | GKT | Chênh lệch |
+|---|---:|---:|---:|
+| Test AUC | 0,7590 | **0,7661** | **+0,0071** |
+| Test ACC | 0,7672 | 0,7686 | +0,0014 |
+| Baseline đoán-luôn-đa-số | 0,7477 | 0,7477 | — |
+| Giây/epoch | 0,26 | **38,22** | **×147** |
+| Đỉnh VRAM | 108 MiB | **1.733 MiB** | **×16** |
+| Tham số | 110.599 | 170.801 | ×1,5 |
+
+GKT **thắng đúng ở chỗ đề cương dự đoán**: `statics2011` là khoá học có cấu trúc chặt,
+đồ thị thưa nhất trong bốn bộ, nên cấu trúc mang thông tin thật. Nhưng cái giá là **147
+lần thời gian và 16 lần bộ nhớ** cho +0,0071 AUC — đây chính là đánh đổi mà Chương 4
+phải nêu, không được chỉ báo AUC.
+
+`assist2009` (124 khái niệm, đồ thị `transition`: ρ = 0,2608 — dày gấp 2,7 lần):
+
+| | DKT | GKT | Chênh lệch |
+|---|---:|---:|---:|
+| Test AUC | 0,8200 | **0,8258** | **+0,0058** |
+| Test ACC | 0,7718 | **0,7778** | +0,0060 |
+| Baseline đoán-luôn-đa-số | 0,6661 | 0,6661 | — |
+| Giây/epoch | 0,51 | **160,52** | **×316** |
+| Đỉnh VRAM | 190 MiB | **2.157 MiB** | **×11** |
+| Tham số | 118.124 | 178.301 | ×1,5 |
+| Epoch tốt nhất / tổng | 18 / 29 | 23 / 34 | — |
+| Tổng thời gian 1 fold | 15 giây | **91 phút** | **×370** |
+
+`isolated_nodes = 0 / 123` trên đồ thị `transition` của assist2009 — mọi khái niệm đều
+có cạnh ra, nên đây là GKT chạy **đủ**, không có phần nào thoái hoá về DKT. Con số này
+**bắt buộc** phải xuất hiện trong mọi bảng RQ2 (xem ghi chú Tuần 6 và `remark` ở
+`ch4_thuc_nghiem.tex`), vì trên `prerequisite_annotated` của Junyi nó là 371/722.
+
+Hai bộ cho **cùng một kết luận về chiều**: GKT nhỉnh hơn DKT ở cả hai (+0,0071 trên
+`statics2011`, +0,0058 trên `assist2009`), nhưng biên độ nhỏ trong khi chi phí tăng
+hàng trăm lần. Đáng chú ý là **chi phí tương đối còn xấu hơn ở bộ lớn hơn**: ×147 thời
+gian trên `statics2011` nhưng ×316 trên `assist2009`, vì DKT tận dụng được cuDNN hợp
+nhất cả chuỗi còn GKT phải chạy vòng lặp Python 200 bước bất kể phần cứng.
+
+⚠️ Đây là **một fold, một seed** cho mỗi bộ. Chênh lệch +0,0071 và +0,0058 chưa qua
+kiểm định; Giai đoạn 3 mới có 3 seed × 5 fold để nói được chúng có ý nghĩa thống kê hay
+không.
+
+**Ba phát hiện kỹ thuật cần ghi vào báo cáo:**
+
+**1. Trần bộ nhớ không nằm ở ma trận kề.** Đề cương ghi GKT tốn `O(C²)` và nghĩ tới ma
+trận kề. Thực tế ma trận kề của Junyi chỉ 1,9 MB; thứ chiếm bộ nhớ là **activation
+`(batch, C, hidden)` giữ lại qua cả 200 bước** để lan truyền ngược — tức `O(batch · C ·
+hidden · L)`. Trên assist2009 (124 khái niệm), batch 32 với hidden 100 đã **OOM** trên
+GPU 4 GB.
+
+**2. Vòng lặp theo bước bị chặn bởi số lần gọi kernel, không phải bởi tính toán.** Thời
+gian mỗi batch gần như **không đổi** theo batch size (0,84 s ở batch 4, 1,03 s ở batch
+24). Hệ quả thực dụng: batch lớn nhất còn vừa bộ nhớ cũng là batch nhanh nhất, và mọi
+nỗ lực tối ưu nên nhắm vào *giảm số kernel mỗi bước*, không phải giảm FLOP.
+
+**3. Với GKT, *có hay không có* cạnh quan trọng hơn nhiều so với *trọng số* cạnh.**
+Thông điệp được nhân với trọng số cạnh, nhưng GRU nhận input gần-0 vẫn dịch chuyển
+trạng thái, nên cạnh trọng số 0,01 làm nút láng giềng dịch chuyển gần bằng cạnh trọng
+số 1,0 — trong khi trọng số 0 thì **không dịch chuyển gì**. → **Đường cong RQ2 theo
+ngưỡng tỉa cạnh đo số cạnh còn sống nhiều hơn là đo cường độ cạnh.** Hành vi này đã
+được chốt bằng test (`tests/test_gkt.py`) để không trôi âm thầm.
+
+**Junyi + GKT chưa chạy được.** Đo thực tế: **51,7 phút/epoch** (3.708 batch × 0,84 s)
+ở batch 4 / hidden 64; batch 8 thì OOM. Một fold tới hội tụ ≈ **26 giờ**. Nguyên nhân là
+cấu trúc chứ không phải chỉnh sai tham số: Junyi có 696 khái niệm so với 124 của
+assist2009. Ba phương án, xếp theo mức ít làm hỏng phép so sánh nhất:
+
+1. Thu hẹp trạng thái (`hidden_size` 32) → batch 8 vừa → ≈ 26 phút/epoch.
+2. Lấy mẫu con Junyi nhỏ hơn **chỉ cho GKT**, và ghi rõ trong báo cáo.
+3. Giảm `data.max_seq_len` còn 100 → nhanh ≈ 4 lần, nhưng khi đó GKT và DKT không còn
+   nhìn cùng dữ liệu trên bộ này → hỏng bảng so sánh chính. Kém hấp dẫn nhất.
+
+→ **Cần chốt trước Giai đoạn 3.** Chưa chốt thì nhánh `prerequisite` của RQ2 — lý do
+duy nhất đề tài đưa Junyi vào — chưa chạy được.
 
 ### Tuần 7 — AKT (Ghosh et al., 2020)
 

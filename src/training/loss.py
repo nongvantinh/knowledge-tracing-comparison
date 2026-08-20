@@ -15,7 +15,7 @@ three models (docs/PLAN.md, task 2.1.4).
 from __future__ import annotations
 
 import torch
-import torch.nn.functional as F
+import torch.nn.functional as F  # noqa: N812  (the universal PyTorch spelling)
 
 EPSILON = 1e-7
 """Clamp bound keeping ``log(p)`` finite when a model saturates."""

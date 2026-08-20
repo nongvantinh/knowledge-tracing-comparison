@@ -21,13 +21,20 @@ uv run python scripts/<name>.py --help
 `train.py` are implemented. `evaluate.py`, `make_report.py` and
 `run_all_experiments.sh` still raise `NotImplementedError`; see `docs/PLAN.md`.
 
-`train.py` runs today except for the model itself, which arrives in Phase 2
-weeks 5-7. Until then `--dry-run` verifies config, data and split integrity:
+`train.py` trains `dkt` and `gkt` today; `akt` arrives in Phase 2 week 7. For a
+model that does not exist yet, `--dry-run` still verifies config, data and split
+integrity.
 
 ```bash
-uv run python scripts/train.py --model dkt --dataset assist2009 --dry-run
+uv run python scripts/train.py --model dkt --dataset assist2009 --fold 0
+uv run python scripts/train.py --model gkt --dataset statics2011 --fold 0
+uv run python scripts/train.py --model akt --dataset assist2009 --dry-run
 uv run python scripts/train.py --model dkt --dataset junyi --fold 0 --smoke
 ```
+
+`--smoke` writes to `<run>_smoke/` so a wiring check never overwrites a
+converged run's numbers. Exit codes: `2` config error, `1` missing data, `3`
+unregistered model, `4` unusable CUDA runtime.
 
 Order to rebuild everything from raw files:
 

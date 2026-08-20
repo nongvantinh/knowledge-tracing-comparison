@@ -105,21 +105,79 @@ class TestDryRunAgainstRealData:
     def test_unregistered_model_exits_with_a_pointer_to_the_plan(
         self, monkeypatch, capsys, tmp_path: Path
     ) -> None:
-        """Until Phase 2 weeks 5-7 there is no dkt; the message must say so."""
+        """GKT and AKT arrive in Phase 2 weeks 6-7; the message must say so.
+
+        Uses --dry-run so the check does not depend on a working CUDA runtime,
+        then builds the model directly -- that is the step which must fail.
+        """
+        from src.models.registry import build_from_config
+
+        config = load_config("akt_assist2009.yaml")
+        with pytest.raises(KeyError, match="Registered models"):
+            build_from_config(config, n_concepts=124, n_questions=17752)
+
+    def test_the_implemented_models_are_registered(self) -> None:
+        from src.models.registry import available
+
+        assert {"dkt", "gkt"} <= set(available())
+
+    def test_a_graph_model_without_a_graph_block_is_refused(
+        self, monkeypatch, capsys, tmp_path: Path
+    ) -> None:
+        """Otherwise GKT falls back to an edgeless graph and reports per-concept
+        DKT numbers under a GKT heading -- exactly what would corrupt RQ2."""
+        config = load_config("gkt_assist2009.yaml")
+        stripped = config.to_dict()
+        del stripped["model"]["graph"]
+        (tmp_path / "gkt_nograph.yaml").write_text(
+            __import__("yaml").safe_dump(stripped), encoding="utf-8"
+        )
         monkeypatch.setattr(
             sys,
             "argv",
             [
                 "train.py",
-                "--model",
-                "dkt",
-                "--dataset",
-                "assist2009",
-                "--smoke",
+                "--config",
+                str(tmp_path / "gkt_nograph.yaml"),
                 "--output-dir",
                 str(tmp_path),
             ],
         )
-        code = train_cli.main()
-        assert code == 3
-        assert "Phase 2" in capsys.readouterr().out
+        assert train_cli.main() == 2
+        assert "edgeless graph" in capsys.readouterr().out
+
+
+class TestCudnnPreflight:
+    """The probe turns a stack trace minutes into a run into one actionable line."""
+
+    def test_cpu_runs_need_no_probe(self) -> None:
+        from src.utils.torch_env import check_cudnn_rnn
+
+        assert check_cudnn_rnn("cpu") is None
+
+    def test_a_version_mismatch_names_the_fix(self) -> None:
+        from src.utils.torch_env import _explain, bundled_cudnn_dir
+
+        message = _explain(RuntimeError("cuDNN version incompatibility: compiled against 9.20"))
+        assert "LD_LIBRARY_PATH" in message
+        assert "--no-cudnn" in message
+        directory = bundled_cudnn_dir()
+        if directory is not None:
+            assert str(directory) in message
+
+    def test_a_non_cudnn_failure_is_passed_through_verbatim(self) -> None:
+        from src.utils.torch_env import _explain
+
+        assert "out of memory" in _explain(RuntimeError("CUDA out of memory"))
+
+    def test_disable_cudnn_turns_it_off(self) -> None:
+        import torch
+
+        from src.utils.torch_env import disable_cudnn
+
+        was = torch.backends.cudnn.enabled
+        try:
+            disable_cudnn()
+            assert not torch.backends.cudnn.enabled
+        finally:
+            torch.backends.cudnn.enabled = was

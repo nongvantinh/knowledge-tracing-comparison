@@ -54,12 +54,28 @@
 
 \section{RQ2 --- Ảnh hưởng của mật độ đồ thị tri thức}
 \label{sec:rq2}
-% TODO: AUC của GKT theo mật độ đồ thị với ba cách xây đồ thị.
+% TODO: AUC của GKT theo mật độ đồ thị với bốn cách xây đồ thị.
 % \begin{figure}[H] \centering
 %   \includegraphics[width=\textwidth]{rq2_graph_density.pdf}
 %   \caption{Quan hệ giữa mật độ đồ thị khái niệm và AUC của GKT.}
 %   \label{fig:rq2}
 % \end{figure}
+
+\begin{remark}[Hai cột bắt buộc của mọi bảng RQ2]
+\label{rem:rq2-bat-buoc}
+Bảng kết quả RQ2 phải in \textbf{số nút cô lập} bên cạnh AUC. Ở một khái niệm không
+có cạnh ra, GKT không nhận được thông điệp nào và \emph{thoái hoá đúng về DKT theo
+từng khái niệm}. Trên hai đồ thị tiền đề của Junyi, tỉ lệ này là $33\%$ và $51\%$
+số khái niệm, nên con số ở đó phải đọc là ``GKT trên phần khái niệm có cạnh, cộng
+DKT trên phần còn lại'' --- không phải ``GKT với đồ thị chuyên gia''.
+
+Ngoài ra, đường cong AUC theo ngưỡng tỉa cạnh cần được diễn giải thận trọng: thông
+điệp được nhân với trọng số cạnh, nhưng đơn vị GRU nhận đầu vào gần $0$ vẫn dịch
+chuyển trạng thái, nên một cạnh trọng số $0{,}01$ tác động gần bằng cạnh trọng số
+$1{,}0$, trong khi trọng số $0$ thì không tác động gì. Tỉa cạnh vì vậy là một
+\emph{bước nhảy} chứ không phải suy giảm dần, và đường cong đo \emph{số cạnh còn
+sống} nhiều hơn là đo cường độ của chúng.
+\end{remark}
 
 \section{RQ3 --- Đóng góp của cơ chế chú ý trong AKT}
 \label{sec:rq3}

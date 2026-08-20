@@ -42,6 +42,12 @@ class BaseKTModel(nn.Module, ABC):
     #: them; DKT and GKT ignore them entirely.
     uses_questions: bool = False
 
+    #: Whether the model needs a concept graph. Declared here so the training
+    #: script can refuse a config that forgot one, rather than let the model
+    #: fall back to an edgeless graph and quietly report per-concept DKT
+    #: numbers under a GKT heading.
+    needs_graph: bool = False
+
     def __init__(self, n_concepts: int, n_questions: int | None = None) -> None:
         super().__init__()
         if n_concepts < 2:

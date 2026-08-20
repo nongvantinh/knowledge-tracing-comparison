@@ -25,11 +25,18 @@ uv run python scripts/train.py --config experiments/configs/dkt_junyi.yaml --dry
 |       | assist2009 | assist2017 | statics2011 | junyi |
 |-------|:----------:|:----------:|:-----------:|:-----:|
 | dkt   | ✅ | ✅ | ✅ | ✅ |
-| gkt   | ✅ | ⬜ | ⬜ | ⬜ |
+| gkt   | ✅ | ✅ | ✅ | ⚠️ |
 | akt   | ✅ | ⬜ | ⬜ | ⬜ |
 
-The remaining six land with their models in Phase 2 weeks 6–7 (docs/PLAN.md,
-task 2.5.5). Ablation variants for RQ1–RQ3 are generated programmatically by
+⚠️ `gkt_junyi` is written and loads, but a full fold measures ~26 hours on the
+project's 4 GB GPU. The file carries the measurements and the three ways to make
+it feasible; a decision is needed before Phase 3.
+
+All four DKT configs are trained and verified (`dkt_assist2009`: test AUC 0.8200
+on fold 0). GKT is implemented and trained on two of them — `gkt_statics2011`
+0.7661 and `gkt_assist2009` 0.8258 on fold 0, both ahead of DKT by under 0.01 AUC
+for 147x and 316x the training time. AKT's model arrives in
+Phase 2 week 7 (docs/PLAN.md, task 2.5.5) with its three missing config files. Ablation variants for RQ1–RQ3 are generated programmatically by
 `scripts/run_all_experiments.sh` rather than stored as separate files.
 
 ## What the loader refuses
@@ -43,6 +50,7 @@ alternative is a crash — or a silently wrong run — minutes into training:
 | `data.split.strategy: by_interaction` | a learner would straddle train and test, inflating AUC (PLAN task 1.3.3) |
 | `train.early_stopping.mode: min` on an AUC monitor | it would keep the *worst* epoch |
 | non-positive `epochs` / `batch_size` / `learning_rate` | fails immediately instead of after data loading |
+| a `gkt` config with no `model.graph` block | GKT would fall back to an edgeless graph and report per-concept DKT numbers under a GKT heading |
 
 ## Junyi trains on a subsample
 

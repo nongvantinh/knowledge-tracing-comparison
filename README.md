@@ -235,8 +235,29 @@ nên mỗi dữ kiện chỉ khai báo một lần (xem
 ghi đè được, và bản cấu hình **đã hợp nhất** được lưu cạnh kết quả — thứ khiến một
 lần chạy tái lập được là bản đó, không phải file gốc.
 
-> ⚠️ Ba mô hình DKT/GKT/AKT sẽ được cài ở Giai đoạn 2 tuần 5–7. Hiện `train.py`
-> chạy đủ mọi bước trừ chính mô hình; dùng `--dry-run` để kiểm chứng đường ống.
+**Trạng thái mô hình:** `dkt` ✅ · `gkt` ✅ · `akt` ⬜ (Giai đoạn 2 tuần 7).
+Với mô hình chưa cài, `--dry-run` vẫn kiểm chứng được cấu hình, dữ liệu và tính
+toàn vẹn phần chia.
+
+**Kết quả DKT hiện có** — ASSISTments2009, fold 0: test **AUC 0,8200 · ACC 0,7718**
+(baseline đoán-luôn-đa-số 0,6661), 0,58 giây/epoch, đỉnh VRAM 190 MiB. Xem lưu ý về
+việc **chưa** so sánh được với pyKT tại [`docs/PLAN.md`](docs/PLAN.md) mục Tuần 5.
+
+<details>
+<summary><b>Sự cố thường gặp: cuDNN version mismatch</b></summary>
+
+Nếu `train.py` báo *"cuDNN is unusable for recurrent layers"*, nguyên nhân là bản
+cuDNN của hệ thống trong `LD_LIBRARY_PATH` che mất bản PyTorch tự đóng gói. Đặt bản
+đóng gói lên trước:
+
+```bash
+export LD_LIBRARY_PATH="$PWD/.venv/lib/python3.11/site-packages/nvidia/cudnn/lib:$LD_LIBRARY_PATH"
+```
+
+Hoặc chạy với `--no-cudnn` (dùng kernel thuần, chậm hơn rõ rệt). `train.py` kiểm tra
+việc này **trước khi** nạp dữ liệu — trên Junyi bước nạp mất vài phút, và lỗi cuDNN
+nếu không kiểm tra sớm sẽ chỉ lộ ra sau quãng chờ đó.
+</details>
 
 ### 4.3. Đánh giá & so sánh
 

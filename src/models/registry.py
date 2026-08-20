@@ -80,15 +80,30 @@ def build_model(
 
 
 def build_from_config(
-    config: Any, *, n_concepts: int, n_questions: int | None = None
+    config: Any,
+    *,
+    n_concepts: int,
+    n_questions: int | None = None,
+    extras: dict[str, Any] | None = None,
 ) -> BaseKTModel:
     """Construct the model a :class:`~src.utils.config.Config` describes.
 
-    Keys consumed by the trainer rather than the model (``name``, and GKT's
-    ``graph`` block, which the trainer resolves into a tensor) are stripped here
-    so a model's ``__init__`` only ever sees its own hyper-parameters.
+    Args:
+        config: The experiment config.
+        n_concepts: Concept vocabulary size including padding, from the
+            dataset's ``meta.json`` -- passed separately so a config can never
+            disagree with the data it trains on.
+        n_questions: Question vocabulary size including padding, or ``None``.
+        extras: Constructor arguments the config cannot express as a scalar,
+            such as GKT's ``adjacency`` tensor. The caller resolves them
+            because building one needs the processed directory, which the
+            registry deliberately knows nothing about.
+
+    The ``model.graph`` block is stripped here: it describes *how* to resolve an
+    adjacency matrix, not a hyper-parameter the model accepts.
     """
     section = dict(config.section("model"))
     name = section.pop("name")
     section.pop("graph", None)
+    section.update(extras or {})
     return build_model(name, n_concepts=n_concepts, n_questions=n_questions, **section)

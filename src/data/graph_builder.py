@@ -30,6 +30,15 @@ Variants
 All builders return a dense ``float32`` matrix of shape
 ``(concept_vocab_size, concept_vocab_size)`` including the padding row/column
 (index 0, left all-zero) so the matrix can be indexed directly by concept index.
+``A[i, k]`` is the weight of the edge *from* ``i`` *to* ``k``: answering concept
+``i`` sends a message to ``k``. A concept with an all-zero row therefore sends
+nothing, and :class:`src.models.gkt.GKT` degenerates to per-concept DKT there --
+which is why :func:`describe` reports ``isolated_nodes`` and every RQ2 table has
+to print it.
+
+:func:`graph_for_config` is the single place a config's ``model.graph`` block
+becomes a matrix, so training, evaluation and the RQ2 sweep cannot disagree
+about which graph a run used.
 """
 
 from __future__ import annotations
@@ -38,6 +47,7 @@ import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -369,3 +379,50 @@ def load_graph(processed_dir: Path, graph_type: str) -> np.ndarray:
         )
     with np.load(path) as payload:
         return payload["adjacency"]
+
+
+def graph_for_config(config: Any, processed_dir: Path) -> np.ndarray:
+    """Resolve a config's ``model.graph`` block into an adjacency matrix.
+
+    Lives here rather than in the training script so that ``train.py``,
+    ``evaluate.py`` and the RQ2 sweep all read the same block the same way --
+    a graph that differs between training and evaluation would invalidate the
+    comparison without failing anything.
+
+    Recognised keys under ``model.graph``:
+
+    ``type``
+        One of :data:`GRAPH_TYPES`.
+    ``prune_threshold``
+        Drop edges below this weight, then renormalise. This is the knob RQ2
+        sweeps; ``0.0`` keeps the graph as built.
+    ``symmetric``
+        Treat edges as undirected by taking ``max(A, Aᵀ)`` before renormalising.
+        Off by default: a prerequisite edge means "master this first", and
+        symmetrising it discards exactly the direction the expert supplied.
+
+    Raises:
+        FileNotFoundError: If the variant was never built for this dataset.
+        ValueError: On an unknown graph type.
+    """
+    section = dict(config.section("model").get("graph", {}))
+    graph_type = str(section.get("type", "transition"))
+    matrix = load_graph(Path(processed_dir), graph_type)
+
+    if section.get("symmetric", False):
+        matrix = row_normalise(np.maximum(matrix, matrix.T))
+    threshold = float(section.get("prune_threshold", 0.0))
+    if threshold > 0:
+        matrix = prune(matrix, threshold)
+
+    stats = describe(matrix)
+    logger.info(
+        "graph '%s' for %s: %s edges, density %.4f, %s isolated node(s) of %s",
+        graph_type,
+        Path(processed_dir).name,
+        int(stats["n_edges"]),
+        stats["density"],
+        int(stats["isolated_nodes"]),
+        int(stats["n_nodes"]),
+    )
+    return matrix

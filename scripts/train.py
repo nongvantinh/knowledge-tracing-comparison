@@ -19,13 +19,15 @@ from pathlib import Path
 from typing import Any
 
 from src.data.dataset import build_bundle, build_loader
+from src.data.graph_builder import graph_for_config
 from src.data.loader import DATASETS
-from src.models.registry import available, build_from_config
+from src.models.registry import available, build_from_config, get_model_class
 from src.training.trainer import Trainer, TrainerConfig
 from src.utils.config import Config, ConfigError, load_config
 from src.utils.logging import setup_logging
 from src.utils.paths import PROCESSED_DIR, RESULTS_DIR
 from src.utils.seed import seed_everything
+from src.utils.torch_env import check_cudnn_rnn, disable_cudnn
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +69,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help="Resolve config and data, print the plan, then exit without training.",
+    )
+    parser.add_argument(
+        "--no-cudnn",
+        action="store_true",
+        help="Run recurrent layers without cuDNN. Slower; use when cuDNN is misconfigured.",
     )
     parser.add_argument("--resume", help="Checkpoint to resume from (usually last.pt).")
     return parser
@@ -141,13 +148,40 @@ def main() -> int:
         print(f"[fail] {error}")
         return 2
 
+    # A config-level check, so it runs before any environment probing or data
+    # loading: those take minutes on Junyi and this takes microseconds.
+    try:
+        needs_graph = get_model_class(config.model_name).needs_graph
+    except KeyError:
+        needs_graph = False
+    if needs_graph and not config.get("model.graph"):
+        print(
+            f"[fail] {config.model_name} needs a concept graph but the config has no "
+            "model.graph block. Without one it would silently train on an edgeless "
+            "graph, which is per-concept DKT reported under a GKT heading."
+        )
+        return 2
+
     run_name = f"{config.run_name}_fold{args.fold}"
-    output_dir = Path(args.output_dir) if args.output_dir else RESULTS_DIR / run_name
-    output_dir.mkdir(parents=True, exist_ok=True)
-    setup_logging(config.get("logging.level", "INFO"), run_name=run_name)
+    # A smoke run is a wiring check, not a result. Writing it beside real runs
+    # would silently overwrite one epoch's numbers over a converged run's.
+    result_name = f"{run_name}_smoke" if args.smoke else run_name
+    output_dir = Path(args.output_dir) if args.output_dir else RESULTS_DIR / result_name
+    setup_logging(config.get("logging.level", "INFO"), run_name=result_name)
 
     seed = int(config.get("experiment.seed", 42))
     seed_everything(seed, deterministic=args.deterministic)
+
+    # Probe cuDNN before loading data: on Junyi that load takes minutes, and a
+    # runtime mismatch would otherwise surface as a stack trace after the wait.
+    # A dry run never reaches a kernel, so it must not require a working one.
+    if args.no_cudnn:
+        disable_cudnn()
+    elif not args.dry_run:
+        problem = check_cudnn_rnn(config.get("train.device", "cuda"))
+        if problem is not None:
+            print(f"[fail] {problem}")
+            return 4
 
     processed_name = str(config.get("data.processed_name", config.dataset))
     processed = PROCESSED_DIR / processed_name
@@ -215,9 +249,25 @@ def main() -> int:
         )
         return 0
 
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # A model whose config declares a graph gets it resolved here: building one
+    # needs the processed directory, which the registry deliberately knows
+    # nothing about.
+    extras: dict[str, Any] = {}
+    if config.get("model.graph"):
+        try:
+            extras["adjacency"] = graph_for_config(config, processed)
+        except (FileNotFoundError, ValueError) as error:
+            print(f"[fail] {error}")
+            return 1
+
     try:
         model = build_from_config(
-            config, n_concepts=bundle.n_concepts, n_questions=bundle.n_questions
+            config,
+            n_concepts=bundle.n_concepts,
+            n_questions=bundle.n_questions,
+            extras=extras,
         )
     except KeyError as error:
         print(
