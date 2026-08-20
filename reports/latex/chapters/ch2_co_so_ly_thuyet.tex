@@ -1,0 +1,72 @@
+\chapter{CƠ SỞ LÝ THUYẾT VÀ TỔNG QUAN NGHIÊN CỨU}
+\label{ch:co-so-ly-thuyet}
+
+% =============================================================================
+% Khung chương 2. Xem docs/PLAN.md, mục 4.1.2.
+% =============================================================================
+
+\section{Bài toán Theo dõi Tri thức}
+\label{sec:bai-toan-kt}
+% TODO: Phát biểu hình thức. Cho chuỗi tương tác của người học
+%   X = {(q_1, a_1), ..., (q_t, a_t)},  q: câu hỏi/khái niệm, a in {0,1}: đúng/sai.
+% Mục tiêu: dự đoán P(a_{t+1} = 1 | q_{t+1}, X_{1..t}).
+
+\section{Các phương pháp truyền thống}
+\label{sec:truyen-thong}
+
+\subsection{Bayesian Knowledge Tracing (BKT)}
+% TODO: HMM 2 trạng thái, 4 tham số (prior, learn, guess, slip); hạn chế.
+
+\subsection{Lý thuyết ứng đáp câu hỏi (IRT) và mô hình Rasch}
+% TODO: Mô hình Rasch 1 tham số: P(đúng) = sigma(theta_học_sinh - b_độ_khó).
+% Đây là nền tảng cho nhúng Rasch của AKT.
+
+\section{Deep Knowledge Tracing (DKT, 2015)}
+\label{sec:dkt}
+% TODO: Kiến trúc, công thức, hạn chế.
+% Cơ chế: biểu diễn tương tác x_t = (q_t, a_t) thành vector one-hot 2C chiều,
+% đưa qua LSTM để cập nhật ẩn trạng thái:  h_t = LSTM(x_t, h_{t-1}),
+% dự đoán  y_t = sigma(W h_t + b)  in R^C.
+% Hạn chế: coi các khái niệm tri thức là ĐỘC LẬP; suy giảm trí nhớ trên chuỗi dài;
+%          vấn đề nhất quán dự đoán (prediction inconsistency).
+
+\section{Graph-based Knowledge Tracing (GKT, 2019)}
+\label{sec:gkt}
+% TODO: Biểu diễn sơ đồ khái niệm thành đồ thị có hướng G = (V, E).
+% Ba bước: aggregate -> update (lan truyền thông điệp qua GNN) -> predict.
+% Khi người học tương tác với khái niệm v_i, GKT cập nhật trạng thái v_i và
+% lan truyền thông điệp tới các khái niệm liên quan v_j.
+% Ưu điểm: khai thác quan hệ tiền đề/phụ thuộc giữa các kỹ năng.
+% Hạn chế: phụ thuộc chất lượng đồ thị; chi phí tính toán O(|V|^2).
+% Bàn về các cách xây đồ thị: dense, transition (thống kê), prerequisite (chuyên gia).
+
+\section{Attentive Knowledge Tracing (AKT, 2020)}
+\label{sec:akt}
+% TODO: Ba thành phần:
+%   (1) Nhúng Rasch:  q~ = c_q + mu_q * d_c  (khái niệm + độ khó biến thiên).
+%   (2) Monotonic attention với suy giảm theo khoảng cách theo ngữ cảnh:
+%       alpha ~ exp(-theta * d(t, tau)),  theta > 0 học được.
+%   (3) Knowledge retriever với causal mask (không nhìn về tương lai).
+% Ưu điểm: giảm nhẹ trọng số tương tác nhiễu trong quá khứ; tăng tính giải thích.
+
+\section{So sánh lý thuyết ba mô hình}
+\label{sec:so-sanh-ly-thuyet}
+% TODO: Bảng so sánh: biểu diễn trạng thái tri thức, giả định về quan hệ khái niệm,
+% khả năng xử lý chuỗi dài, độ phức tạp thời gian/không gian, tính giải thích.
+% \input{tables/theoretical_comparison}   % sinh ở Giai đoạn 3-4
+
+\section{Tổng quan các nghiên cứu liên quan}
+\label{sec:tong-quan}
+
+\subsection{Các mô hình KT dựa trên học sâu khác}
+% TODO: DKVMN, SAKT, SAINT, LPKT, simpleKT, DTransformer...
+
+\subsection{Các nghiên cứu benchmark và vấn đề tái lập}
+% TODO: pyKT (Liu et al., 2022) - chỉ ra rò rỉ dữ liệu và kết quả không tái lập được
+% trong nhiều công bố trước đó; giao thức đánh giá chuẩn.
+
+\section{Khoảng trống nghiên cứu}
+\label{sec:khoang-trong}
+% TODO: Thiếu so sánh có kiểm soát ba thế hệ đại diện (RNN / GNN / Attention)
+% trên CÙNG pipeline, CÙNG phần chia dữ liệu, có phân tích cả chi phí tính toán
+% và ba biến thiên (độ dài chuỗi, mật độ đồ thị, cơ chế chú ý).

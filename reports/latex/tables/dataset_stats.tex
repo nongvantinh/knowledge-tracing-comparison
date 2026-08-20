@@ -1,0 +1,21 @@
+% Sinh tự động bằng scripts/make_dataset_table.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{Thống kê mô tả bốn bộ dữ liệu sau tiền xử lý. Ba cột độ dài chuỗi tính trên chuỗi \emph{thật} của mỗi học sinh, trước khi cắt cửa sổ \texttt{max\_seq\_len}.}
+  \label{tab:dataset-stats}
+  \small
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    & \multicolumn{4}{c}{Quy mô} & & \multicolumn{3}{c}{Độ dài chuỗi} & \\
+    \cmidrule(lr){2-5} \cmidrule(lr){7-9}
+    Bộ dữ liệu & Học sinh & Tương tác & Khái niệm & Câu hỏi & Tỉ lệ đúng & Trung vị & P95 & Tối đa & $\rho$ transition \\
+    \midrule
+    ASSISTments2009 & 3.884 & 337.550 & 123 & 17.751 & 0,6534 & 26 & 476 & 1.295 & 0,2608 \\
+    ASSISTments2017 & 1.708 & 942.785 & 102 & 3.162 & 0,3727 & 441 & 1.370 & 3.057 & 0,5487 \\
+    Statics2011 & 333 & 189.292 & 98 & 1.223 & 0,7654 & 634 & 1.079 & 1.181 & 0,0960 \\
+    Junyi Academy$^{\dagger}$ & 191.874 & 25.853.389 & 722 & 2.835 & 0,8288 & 20 & 617 & 22.067 & 0,3261 \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}
+  \footnotesize $^{\dagger}$ Bộ duy nhất kèm đồ thị tiền đề của chuyên gia.
+\end{table}

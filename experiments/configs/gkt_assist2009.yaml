@@ -1,0 +1,22 @@
+# GKT (Nakagawa et al., 2019) on ASSISTments2009.
+_base_:
+  - _base.yaml
+  - datasets/assist2009.yaml
+
+experiment:
+  name: gkt_assist2009
+
+model:
+  name: gkt
+  emb_size: 100
+  hidden_size: 100
+  dropout: 0.2
+  graph:
+    # dense | transition | prerequisite | prerequisite_annotated
+    # The two prerequisite variants exist only for junyi.
+    type: transition
+    prune_threshold: 0.0         # varied in RQ2 (docs/PLAN.md, Week 10)
+    symmetric: false
+
+train:
+  batch_size: 32                 # smaller: GKT memory cost is O(C^2)

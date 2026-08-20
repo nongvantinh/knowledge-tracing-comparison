@@ -1,0 +1,68 @@
+\chapter{THẢO LUẬN VÀ KẾT LUẬN}
+\label{ch:ket-luan}
+
+% =============================================================================
+% Khung chương 5. Xem docs/PLAN.md, mục 4.2.2.
+% =============================================================================
+
+\section{Thảo luận kết quả}
+\label{sec:thao-luan}
+
+\subsection{Sự tiến hóa của thuật toán qua ba cột mốc 2015 -- 2019 -- 2020}
+% TODO: Diễn giải: mỗi thế hệ giải quyết hạn chế nào của thế hệ trước,
+% và mức cải thiện thực tế đo được có tương xứng với độ phức tạp tăng thêm hay không.
+
+\subsection{Vai trò của giả định về quan hệ giữa các khái niệm}
+% TODO: Liên hệ kết quả RQ2 với giả định độc lập khái niệm của DKT.
+
+\subsection{Vai trò của cơ chế chú ý trên chuỗi tương tác dài}
+% TODO: Liên hệ kết quả RQ1 và RQ3.
+
+\subsection{Đánh đổi giữa hiệu năng và chi phí tính toán}
+% TODO: Bàn về trường hợp mức tăng AUC nhỏ nhưng chi phí tăng nhiều lần.
+
+\section{Khuyến nghị lựa chọn mô hình theo đặc thù dữ liệu}
+\label{sec:khuyen-nghi}
+% TODO: Bảng khuyến nghị theo các chiều:
+%   - Dung lượng dữ liệu (nhỏ / trung bình / lớn)
+%   - Độ dài chuỗi tương tác (ngắn / dài)
+%   - Có hay không có đồ thị khái niệm / dữ liệu mức câu hỏi
+%   - Ràng buộc tài nguyên tính toán
+
+\section{Kết luận}
+\label{sec:ket-luan-chinh}
+% TODO: Trả lời trực tiếp ba câu hỏi nghiên cứu; khẳng định mức độ đạt được
+% các mục tiêu cụ thể đã nêu ở Chương 1.
+
+\section{Hạn chế của nghiên cứu}
+\label{sec:han-che}
+
+\begin{itemize}
+  \item \textbf{Nguồn gốc \texttt{Statics2011}.} Bộ này dùng bản phân phối cộng đồng ở
+        định dạng triplet DKT, không phải bản export chính thức từ CMU DataShop: đã qua
+        tiền xử lý của bên thứ ba, không còn mã học sinh gốc, và thiếu khoảng $2{,}9\%$
+        tương tác so với con số công bố. Mọi kết quả trên bộ này cần đọc kèm giới hạn đó.
+  \item \textbf{Tái hiện pyKT.} Chỉ các benchmark có trong pyKT
+        (\texttt{ASSISTments2009/2017}, \texttt{Statics2011}) mới được đối chiếu
+        AUC với số liệu công bố; Junyi nằm ngoài phạm vi tái hiện đó.
+  \item \textbf{Số lượng mô hình và ngân sách tối ưu siêu tham số} còn giới hạn theo
+        đề cương ban đầu.
+  \item \textbf{Junyi Academy chỉ được đánh giá trên mẫu con.} Bản đầy đủ có
+        $25{.}853{.}389$ tương tác của $191{.}874$ học sinh, vượt khả năng của GPU $4$~GB
+        dùng trong nghiên cứu. Mẫu con được lấy \emph{theo học sinh} với tỉ lệ công bố
+        kèm kết quả; vì phân bố độ dài chuỗi của bộ này rất lệch (trung vị $20$, cực đại
+        $22{.}067$), một mẫu con nhỏ có thể không đại diện đủ cho nhóm học sinh đuôi dài.
+  \item \textbf{Đồ thị tiền đề chuyên gia còn thưa.} Hai đồ thị tiền đề của Junyi để lại
+        lần lượt $33\%$ và $51\%$ số khái niệm không có cạnh ra; ở những khái niệm đó GKT
+        thoái hoá về DKT. Kết luận của RQ2 về ``chất lượng cạnh so với số lượng cạnh'' vì
+        vậy chỉ áp dụng cho phần khái niệm thực sự nằm trong đồ thị.
+  \item Chỉ đánh giá \emph{offline} (không thử nghiệm A/B trên hệ thống dạy học thực tế).
+\end{itemize}
+
+% TODO: Bổ sung hạn chế cụ thể sau khi có kết quả Giai đoạn 3.
+
+\section{Hướng phát triển}
+\label{sec:huong-phat-trien}
+% TODO: Mở rộng sang các mô hình mới hơn (LPKT, simpleKT, DTransformer);
+% học đồ thị khái niệm end-to-end; đánh giá tính công bằng (fairness) và hiệu chuẩn;
+% triển khai thử nghiệm trong hệ thống dạy học thực tế.

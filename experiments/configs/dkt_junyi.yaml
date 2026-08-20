@@ -1,0 +1,15 @@
+# DKT (Piech et al., 2015) on junyi.
+_base_:
+  - _base.yaml
+  - datasets/junyi.yaml
+
+experiment:
+  name: dkt_junyi
+
+model:
+  name: dkt
+  emb_size: 100
+  hidden_size: 100
+  num_layers: 1
+  dropout: 0.2
+  rnn_type: lstm                 # lstm | gru | rnn (task 2.2.2, secondary study)

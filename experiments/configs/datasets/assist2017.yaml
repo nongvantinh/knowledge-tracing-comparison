@@ -1,0 +1,10 @@
+# ASSISTments2017 competition release. Measured: 1,708 learners, 942,785
+# interactions, 102 concepts, 3,162 questions, correct rate 0.3727, median true
+# length 441 -- the only benchmark where the majority class is "incorrect", so
+# ACC must always be read against its 0.6273 baseline.
+data:
+  dataset: assist2017
+  max_seq_len: 200
+
+train:
+  batch_size: 64

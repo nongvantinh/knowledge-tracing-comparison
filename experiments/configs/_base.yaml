@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# Defaults shared by every run. Loaded by src/utils/config.py.
+#
+# Configs are layered, so each fact is stated once:
+#     _base.yaml  ->  datasets/<dataset>.yaml  ->  <model>_<dataset>.yaml
+# A file names its parents with `_base_` and overrides only what differs.
+# ---------------------------------------------------------------------------
+experiment:
+  name: base
+  seed: 42
+  seeds: [42, 1337, 2024]        # three seeds per configuration (Phase 3)
+  output_dir: experiments
+
+data:
+  dataset: assist2009            # assist2009 | assist2017 | statics2011 | junyi
+  processed_dir: data/processed
+  max_seq_len: 200
+  min_seq_len: 3
+  split:
+    strategy: by_learner         # NEVER by_interaction (data leakage)
+    test_ratio: 0.2
+    n_folds: 5
+
+model:
+  name: dkt                      # dkt | gkt | akt
+  # model specific keys live in the per-model config files
+
+train:
+  batch_size: 64
+  epochs: 200
+  optimizer: adam                # adam | adamw | sgd
+  learning_rate: 1.0e-3
+  weight_decay: 0.0
+  grad_clip: 10.0
+  early_stopping:
+    # AUC, not loss: label balance runs from 0.37 to 0.83 across the four
+    # benchmarks, so loss and AUC do not peak at the same epoch, and AUC is
+    # what Chapter 4 compares.
+    monitor: valid_auc
+    mode: max
+    patience: 10
+  device: cuda                   # cuda | cpu
+  num_workers: 4
+  amp: false
+
+eval:
+  metrics: [auc, acc, rmse]
+  profile: true                  # measure seconds/epoch and peak GPU memory
+
+logging:
+  level: INFO
+  tensorboard: true
+  wandb: false

@@ -1,0 +1,24 @@
+# AKT (Ghosh et al., 2020) on ASSISTments2009.
+_base_:
+  - _base.yaml
+  - datasets/assist2009.yaml
+
+experiment:
+  name: akt_assist2009
+
+model:
+  name: akt
+  d_model: 256
+  d_ff: 1024
+  n_blocks: 1
+  n_heads: 8
+  dropout: 0.05
+  kq_same: true
+  use_rasch: true                # ablated in RQ3
+  monotonic_attention: true      # ablated in RQ3
+  distance_decay: true           # ablated in RQ3
+  l2_reg: 1.0e-5                 # AKT-specific regularisation
+
+train:
+  learning_rate: 1.0e-3
+  batch_size: 24                 # smaller: attention memory is O(L^2)

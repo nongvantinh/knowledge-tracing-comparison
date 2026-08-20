@@ -1,0 +1,257 @@
+"""Train one model on one dataset fold from a YAML config.
+
+The config is the record of the run: whatever the CLI overrides, the fully
+resolved config is written next to the results, so a directory in
+``experiments/results/`` always says exactly what produced it.
+
+Examples:
+    uv run python scripts/train.py --model dkt --dataset assist2009 --fold 0
+    uv run python scripts/train.py --config experiments/configs/dkt_junyi.yaml
+    uv run python scripts/train.py --model dkt --dataset assist2009 --smoke
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+from pathlib import Path
+from typing import Any
+
+from src.data.dataset import build_bundle, build_loader
+from src.data.loader import DATASETS
+from src.models.registry import available, build_from_config
+from src.training.trainer import Trainer, TrainerConfig
+from src.utils.config import Config, ConfigError, load_config
+from src.utils.logging import setup_logging
+from src.utils.paths import PROCESSED_DIR, RESULTS_DIR
+from src.utils.seed import seed_everything
+
+logger = logging.getLogger(__name__)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--config",
+        help="Config file. Defaults to experiments/configs/<model>_<dataset>.yaml.",
+    )
+    parser.add_argument("--model", choices=[*available(), "dkt", "gkt", "akt"], help="Model name.")
+    parser.add_argument("--dataset", choices=sorted(DATASETS), help="Dataset key.")
+    parser.add_argument("--fold", type=int, default=0, help="Cross-validation fold (default 0).")
+    parser.add_argument("--seed", type=int, help="Override experiment.seed.")
+    parser.add_argument("--epochs", type=int, help="Override train.epochs.")
+    parser.add_argument("--batch-size", type=int, help="Override train.batch_size.")
+    parser.add_argument("--learning-rate", type=float, help="Override train.learning_rate.")
+    parser.add_argument("--max-seq-len", type=int, help="Override data.max_seq_len (RQ1 sweep).")
+    parser.add_argument("--device", help="Override train.device (cuda | cpu).")
+    parser.add_argument("--output-dir", help="Override the result directory.")
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Force deterministic kernels. Slower; use for runs that feed the report.",
+    )
+    parser.add_argument(
+        "--no-test",
+        action="store_true",
+        help="Skip the final test-split evaluation (keeps the split untouched).",
+    )
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="One epoch, tiny batches, no progress bar. Wiring check, not a result.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Resolve config and data, print the plan, then exit without training.",
+    )
+    parser.add_argument("--resume", help="Checkpoint to resume from (usually last.pt).")
+    return parser
+
+
+def resolve_config(args: argparse.Namespace) -> Config:
+    """Pick the config file and apply CLI overrides.
+
+    Raises:
+        ConfigError: If neither --config nor both of --model/--dataset are given.
+    """
+    if args.config:
+        path = args.config
+    elif args.model and args.dataset:
+        path = f"{args.model}_{args.dataset}.yaml"
+    else:
+        raise ConfigError("Pass --config, or both --model and --dataset.")
+
+    overrides: dict[str, Any] = {}
+    for value, key in (
+        (args.seed, "experiment.seed"),
+        (args.epochs, "train.epochs"),
+        (args.batch_size, "train.batch_size"),
+        (args.learning_rate, "train.learning_rate"),
+        (args.max_seq_len, "data.max_seq_len"),
+        (args.device, "train.device"),
+    ):
+        if value is not None:
+            overrides[key] = value
+    if args.smoke:
+        overrides.update({"train.epochs": 1, "train.batch_size": 8, "logging.tensorboard": False})
+
+    config = load_config(path, overrides=overrides)
+    if args.model and config.model_name != args.model:
+        raise ConfigError(
+            f"--model {args.model!r} contradicts {path}: model.name={config.model_name!r}"
+        )
+    if args.dataset and config.dataset != args.dataset:
+        raise ConfigError(
+            f"--dataset {args.dataset!r} contradicts {path}: data.dataset={config.dataset!r}"
+        )
+    return config
+
+
+def check_subsample(config: Config, meta: dict) -> None:
+    """Fail if the processed data was not built with the sampling the config claims.
+
+    Junyi's config declares ``data.subsample_learners: 20000``; training against
+    the full 191,874-learner build instead would silently produce a result the
+    report describes wrongly. The check is cheap and the failure mode is not.
+    """
+    declared = config.get("data.subsample_learners")
+    actual = meta.get("config", {}).get("subsample_learners")
+    if declared == actual:
+        return
+    raise ConfigError(
+        f"{config.dataset}: config declares data.subsample_learners={declared!r} but "
+        f"{config.get('data.processed_name', config.dataset)}/meta.json was built with "
+        f"{actual!r}. Rebuild:\n"
+        f"  uv run python scripts/preprocess.py --dataset {config.dataset}"
+        + (f" --max-learners {declared}" if declared else "")
+        + f"\n  uv run python scripts/build_graph.py --dataset {config.dataset}"
+    )
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+
+    try:
+        config = resolve_config(args)
+    except ConfigError as error:
+        print(f"[fail] {error}")
+        return 2
+
+    run_name = f"{config.run_name}_fold{args.fold}"
+    output_dir = Path(args.output_dir) if args.output_dir else RESULTS_DIR / run_name
+    output_dir.mkdir(parents=True, exist_ok=True)
+    setup_logging(config.get("logging.level", "INFO"), run_name=run_name)
+
+    seed = int(config.get("experiment.seed", 42))
+    seed_everything(seed, deterministic=args.deterministic)
+
+    processed_name = str(config.get("data.processed_name", config.dataset))
+    processed = PROCESSED_DIR / processed_name
+    if not (processed / "meta.json").exists():
+        print(
+            f"[fail] {processed} does not exist. Run:\n"
+            f"  uv run python scripts/preprocess.py --dataset {config.dataset}"
+            + (
+                f" --max-learners {config.get('data.subsample_learners')}"
+                if config.get("data.subsample_learners")
+                else ""
+            )
+        )
+        return 1
+
+    bundle = build_bundle(
+        config.dataset,
+        fold=args.fold,
+        processed_dir=processed,
+        max_seq_len=int(config.get("data.max_seq_len", 200)),
+    )
+    try:
+        check_subsample(config, bundle.meta)
+    except ConfigError as error:
+        print(f"[fail] {error}")
+        return 2
+
+    overlap = bundle.learner_overlap
+    if any(overlap.values()):
+        print(f"[fail] learner leakage between splits: {overlap}")
+        return 1
+
+    if args.smoke:
+        config = config.with_overrides({"train.num_workers": 0})
+
+    workers = int(config.get("train.num_workers", 0))
+    loaders = {
+        "train": build_loader(
+            bundle.train,
+            batch_size=int(config["train.batch_size"]),
+            shuffle=True,
+            num_workers=workers,
+            seed=seed,
+        ),
+        "valid": build_loader(
+            bundle.valid, batch_size=int(config["train.batch_size"]), num_workers=workers, seed=seed
+        ),
+        "test": build_loader(
+            bundle.test, batch_size=int(config["train.batch_size"]), num_workers=workers, seed=seed
+        ),
+    }
+
+    trainer_config = TrainerConfig.from_config(config)
+    trainer_config.progress = not args.smoke
+
+    if args.dry_run:
+        print(
+            json.dumps(
+                {"run": run_name, "output_dir": str(output_dir), **bundle.describe()}, indent=2
+            )
+        )
+        print(
+            f"[ok]   dry run: config and data resolve cleanly; "
+            f"model {config.model_name!r} not built"
+        )
+        return 0
+
+    try:
+        model = build_from_config(
+            config, n_concepts=bundle.n_concepts, n_questions=bundle.n_questions
+        )
+    except KeyError as error:
+        print(
+            f"[fail] {error}\n"
+            "       Models arrive in Phase 2 weeks 5-7 (docs/PLAN.md). Until then use "
+            "--dry-run to verify the pipeline."
+        )
+        return 3
+
+    writer = None
+    if config.get("logging.tensorboard", False):
+        from torch.utils.tensorboard import SummaryWriter
+
+        writer = SummaryWriter(log_dir=str(output_dir / "tensorboard"))
+
+    trainer = Trainer(
+        model, trainer_config, output_dir=output_dir, run_name=run_name, writer=writer
+    )
+    if args.resume:
+        trainer.load_checkpoint(Path(args.resume))
+
+    config.save(output_dir / "config.yaml")
+    result = trainer.fit(
+        loaders["train"], loaders["valid"], test_loader=None if args.no_test else loaders["test"]
+    )
+    if writer is not None:
+        writer.close()
+
+    print(
+        f"[ok]   {run_name}: best {trainer_config.monitor}={result.best_score:.4f} "
+        f"@ epoch {result.best_epoch} -> {output_dir}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

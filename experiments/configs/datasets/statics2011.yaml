@@ -1,0 +1,10 @@
+# Statics2011, community triplet distribution (see docs/PLAN.md 1.6). Measured:
+# 333 learners, 189,292 interactions, 98 concepts, 1,223 questions, correct rate
+# 0.7654, median true length 634. Smallest learner count of the four, so a
+# smaller batch keeps the number of optimisation steps per epoch reasonable.
+data:
+  dataset: statics2011
+  max_seq_len: 200
+
+train:
+  batch_size: 32

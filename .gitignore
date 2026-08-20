@@ -1,0 +1,97 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+wheels/
+*.egg-info/
+.eggs/
+
+# ---------------------------------------------------------------------------
+# Virtual environments / uv
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+# NOTE: uv.lock IS committed on purpose (reproducible experiments).
+
+# ---------------------------------------------------------------------------
+# Tooling caches
+# ---------------------------------------------------------------------------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+htmlcov/
+.coverage
+.coverage.*
+
+# ---------------------------------------------------------------------------
+# Datasets - never commit raw or processed data
+# ---------------------------------------------------------------------------
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/**/README.md
+*.csv
+*.tsv
+*.zip
+*.tar.gz
+*.pkl
+*.npz
+
+# ---------------------------------------------------------------------------
+# Experiment artefacts
+# ---------------------------------------------------------------------------
+experiments/logs/*
+experiments/checkpoints/*
+experiments/results/*
+!experiments/**/.gitkeep
+*.ckpt
+*.pt
+*.pth
+runs/
+wandb/
+lightning_logs/
+
+# Configs ARE tracked
+!experiments/configs/**
+
+# ---------------------------------------------------------------------------
+# Generated figures (regenerated from code)
+# ---------------------------------------------------------------------------
+reports/figures/*
+!reports/figures/.gitkeep
+
+# ---------------------------------------------------------------------------
+# LaTeX build artefacts
+# ---------------------------------------------------------------------------
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.bcf
+*.run.xml
+*.xdv
+reports/latex/build/
+reports/latex/main.pdf
+
+# ---------------------------------------------------------------------------
+# OS / editor
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

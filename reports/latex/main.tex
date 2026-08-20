@@ -1,0 +1,262 @@
+% =============================================================================
+%  BÁO CÁO NGHIÊN CỨU KHOA HỌC
+%  Đề tài: Đánh giá và so sánh các mô hình Theo dõi Tri thức
+%          dựa trên Học sâu (DKT, GKT, AKT)
+%
+%  Biên dịch (khuyến nghị XeLaTeX để hỗ trợ tiếng Việt tốt nhất):
+%      latexmk -xelatex -shell-escape main.tex
+%  Hoặc thủ công:
+%      xelatex main.tex && biber main && xelatex main.tex && xelatex main.tex
+%
+%  Nếu dùng pdfLaTeX, đặt \PDFLATEXtrue ở dưới (dùng vntex/babel + inputenc).
+% =============================================================================
+
+% Lớp report chuẩn chỉ nhận 10pt/11pt/12pt. Cỡ chữ 13pt (thông dụng trong báo
+% cáo khoa học tiếng Việt) được đặt bằng gói `fontsize` ở mục 1 bên dưới.
+\documentclass[a4paper,12pt,oneside]{report}
+
+% --- Chọn engine: XeLaTeX (mặc định) hay pdfLaTeX -----------------------------
+\newif\ifPDFLATEX
+\PDFLATEXfalse          % <-- đổi thành \PDFLATEXtrue nếu biên dịch bằng pdfLaTeX
+
+% --- Cỡ chữ 13pt cho toàn tài liệu (Times New Roman 13pt, giãn dòng 1.5) -----
+\usepackage[fontsize=13pt]{fontsize}
+
+% =============================================================================
+%  1. NGÔN NGỮ & FONT TIẾNG VIỆT
+% =============================================================================
+\ifPDFLATEX
+    % ---- Nhánh pdfLaTeX: vntex / babel + inputenc ----
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+    \usepackage[vietnamese]{babel}
+    \usepackage{times}
+\else
+    % ---- Nhánh XeLaTeX: fontspec + polyglossia ----
+    \usepackage{fontspec}
+    \usepackage{polyglossia}
+    \setmainlanguage{vietnamese}
+    \setotherlanguage{english}
+    \setmainfont{Times New Roman}[
+        Ligatures = TeX,
+        % Dự phòng khi máy không có Times New Roman:
+        BoldFont       = *,
+        ItalicFont     = *,
+        BoldItalicFont = *,
+    ]
+    \setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+\fi
+
+% =============================================================================
+%  2. TRÌNH BÀY TRANG
+% =============================================================================
+\usepackage[
+    a4paper,
+    top    = 2.0cm,
+    bottom = 2.0cm,
+    left   = 3.0cm,   % lề trong rộng để đóng quyển
+    right  = 2.0cm,
+]{geometry}
+\usepackage{setspace}
+\onehalfspacing                       % giãn dòng 1.5
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{0.3em}
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{16pt}      % đủ chỗ cho font 13pt (tránh cảnh báo fancyhdr)
+\addtolength{\topmargin}{-4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% =============================================================================
+%  3. TOÁN HỌC & THUẬT TOÁN
+% =============================================================================
+\usepackage{amsmath, amssymb, amsfonts, amsthm}
+\usepackage{bm}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Định nghĩa}[chapter]
+\newtheorem{example}{Ví dụ}[chapter]
+\theoremstyle{plain}
+\newtheorem{theorem}{Định lý}[chapter]
+\newtheorem{proposition}{Mệnh đề}[chapter]
+\theoremstyle{remark}
+\newtheorem{remark}{Nhận xét}[chapter]
+
+% =============================================================================
+%  4. HÌNH VẼ, BẢNG BIỂU, MÃ NGUỒN
+% =============================================================================
+\usepackage{graphicx}
+\graphicspath{{figures/}{../figures/}}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{rotating}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, fit, backgrounds}
+
+\usepackage{xcolor}
+\definecolor{kthlink}{RGB}{0,68,136}
+\definecolor{kthcode}{RGB}{245,245,245}
+
+\usepackage{listings}
+\lstset{
+    basicstyle      = \ttfamily\footnotesize,
+    backgroundcolor = \color{kthcode},
+    breaklines      = true,
+    frame           = single,
+    numbers         = left,
+    numberstyle     = \tiny\color{gray},
+    captionpos      = b,
+    showstringspaces= false,
+    tabsize         = 4,
+}
+
+% =============================================================================
+%  5. TRÍCH DẪN & TÀI LIỆU THAM KHẢO (biblatex + biber)
+% =============================================================================
+\usepackage[
+    backend      = biber,
+    style        = numeric-comp,
+    sorting      = nyt,
+    maxbibnames  = 99,
+    maxcitenames = 2,
+    giveninits   = true,
+    doi          = false,
+    isbn         = false,
+    url          = false,
+]{biblatex}
+\DeclareLanguageMapping{vietnamese}{english}   % biblatex chưa hỗ trợ tiếng Việt
+\addbibresource{references.bib}
+
+% Nếu muốn dùng natbib + BibTeX thay thế, bỏ khối trên và bật khối dưới:
+% \usepackage[numbers,sort&compress]{natbib}
+% \bibliographystyle{plain}
+
+% =============================================================================
+%  6. SIÊU LIÊN KẾT & THAM CHIẾU CHÉO
+% =============================================================================
+% Chú ý: các giá trị chứa dấu phẩy phải khai báo qua \hypersetup, KHÔNG qua
+% tuỳ chọn \usepackage[...] (cơ chế xử lý option của LaTeX bỏ mất một lớp ngoặc).
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks = true,
+    linkcolor  = kthlink,
+    citecolor  = kthlink,
+    urlcolor   = kthlink,
+    pdftitle   = {Danh gia va so sanh cac mo hinh Theo doi Tri thuc dua tren Hoc sau (DKT, GKT, AKT)},
+    pdfauthor  = {Nong Van Tinh},
+    pdfsubject = {Knowledge Tracing; Deep Learning},
+    pdfkeywords= {Knowledge Tracing; DKT; GKT; AKT; pyKT; PyTorch},
+}
+
+% cleveref không hỗ trợ tiếng Việt: cung cấp sẵn các hook ngôn ngữ mà cleveref
+% mong đợi (polyglossia không định nghĩa \extras.../\captions... như babel), rồi
+% khai báo tên tham chiếu tiếng Việt thủ công.
+\providecommand{\extrasvietnamese}{}
+\providecommand{\captionsvietnamese}{}
+\usepackage[english]{cleveref}
+\crefname{chapter}{chương}{chương}
+\Crefname{chapter}{Chương}{Chương}
+\crefname{section}{mục}{mục}
+\Crefname{section}{Mục}{Mục}
+\crefname{figure}{hình}{hình}
+\Crefname{figure}{Hình}{Hình}
+\crefname{table}{bảng}{bảng}
+\Crefname{table}{Bảng}{Bảng}
+\crefname{equation}{công thức}{công thức}
+\Crefname{equation}{Công thức}{Công thức}
+\crefname{algocf}{thuật toán}{thuật toán}
+\Crefname{algocf}{Thuật toán}{Thuật toán}
+\crefname{definition}{định nghĩa}{định nghĩa}
+\Crefname{definition}{Định nghĩa}{Định nghĩa}
+
+\usepackage{url}
+
+% =============================================================================
+%  7. DANH MỤC TỪ VIẾT TẮT & LỆNH TIỆN DỤNG
+% =============================================================================
+\usepackage{enumitem}
+\setlist{itemsep=0.2em, topsep=0.3em}
+
+% Đổi tên các tiêu đề mục lục sang tiếng Việt (khi không dùng babel/polyglossia)
+\ifPDFLATEX\else
+    \renewcommand{\contentsname}{MỤC LỤC}
+    \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+    \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+    \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+    \renewcommand{\chaptername}{Chương}
+    \renewcommand{\appendixname}{Phụ lục}
+    \renewcommand{\figurename}{Hình}
+    \renewcommand{\tablename}{Bảng}
+\fi
+
+% Lệnh viết tắt hay dùng
+\newcommand{\DKT}{\textsc{DKT}}
+\newcommand{\GKT}{\textsc{GKT}}
+\newcommand{\AKT}{\textsc{AKT}}
+\newcommand{\pyKT}{\texttt{pyKT}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% Định dạng tiêu đề chương
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+    {\normalfont\Large\bfseries\centering}
+    {\chaptertitlename\ \thechapter}{10pt}{\Large}
+\titlespacing*{\chapter}{0pt}{-20pt}{25pt}
+
+% =============================================================================
+%  BẮT ĐẦU TÀI LIỆU
+% =============================================================================
+\begin{document}
+
+% ---------- Phần đầu: bìa, lời cảm ơn, mục lục, tóm tắt ----------
+\pagenumbering{roman}
+\pagestyle{empty}
+
+\input{chapters/titlepage}          % Trang bìa chính + bìa phụ
+\input{chapters/acknowledgement}    % Lời cảm ơn
+\input{chapters/declaration}        % Lời cam đoan
+
+\pagestyle{fancy}
+
+\tableofcontents                    % Mục lục
+\listoffigures                      % Danh mục hình vẽ
+\listoftables                       % Danh mục bảng biểu
+\input{chapters/abbreviations}      % Danh mục từ viết tắt
+
+\input{chapters/abstract}           % Tóm tắt (tiếng Việt) + Abstract (tiếng Anh)
+
+% ---------- Phần thân: 5 chương ----------
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapters/ch1_gioi_thieu}
+\input{chapters/ch2_co_so_ly_thuyet}
+\input{chapters/ch3_phuong_phap}
+\input{chapters/ch4_thuc_nghiem}
+\input{chapters/ch5_ket_luan}
+
+% ---------- Tài liệu tham khảo ----------
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\printbibliography[title={TÀI LIỆU THAM KHẢO}]
+% Nếu dùng natbib: \bibliography{references}
+
+% ---------- Phụ lục ----------
+\appendix
+\input{chapters/appendix}
+
+\end{document}

@@ -1,0 +1,184 @@
+\chapter{PHƯƠNG PHÁP NGHIÊN CỨU}
+\label{ch:phuong-phap}
+
+% =============================================================================
+% Khung chương 3. Xem docs/PLAN.md, mục 4.1.3.
+% =============================================================================
+
+\section{Thiết kế nghiên cứu tổng thể}
+\label{sec:thiet-ke}
+% TODO: Sơ đồ pipeline: dữ liệu thô -> tiền xử lý -> chia tập theo học sinh
+%       -> huấn luyện 3 mô hình -> đánh giá AUC/ACC + chi phí -> phân tích RQ1-3.
+% \begin{figure}[H] \centering
+%   \includegraphics[width=\textwidth]{pipeline.pdf}
+%   \caption{Đường ống thực nghiệm tổng thể của đề tài.}
+%   \label{fig:pipeline}
+% \end{figure}
+
+\section{Bộ dữ liệu}
+\label{sec:du-lieu}
+
+\subsection{Mô tả các bộ dữ liệu}
+% TODO: ASSISTments2009 (skill-builder), ASSISTments2017, Statics2011, Junyi Academy.
+% Nêu nguồn gốc, giấy phép, đặc điểm nổi bật và lý do chọn từng bộ.
+
+\subsection{Thống kê mô tả}
+
+Bảng~\ref{tab:dataset-stats} được sinh tự động từ \texttt{data/processed/} bằng
+\texttt{scripts/make\_dataset\_table.py}; không nhập số liệu bằng tay, nên bảng không
+thể lệch khỏi dữ liệu thực tế. Ba cột độ dài chuỗi tính trên chuỗi \emph{thật} của mỗi
+học sinh --- tức là trước khi cắt cửa sổ \texttt{max\_seq\_len} --- vì đó mới là đại
+lượng mà RQ1 đo.
+
+\input{tables/dataset_stats}
+
+Hai điểm cần lưu ý khi đọc bảng. Thứ nhất, tỉ lệ đúng trải từ $0{,}3727$ đến $0{,}8288$,
+nên \emph{độ chính xác tuyệt đối không so sánh chéo được giữa các bộ}: trên Junyi, một
+bộ phân loại luôn đoán ``đúng'' đã đạt $0{,}8288$ mà không học gì. AUC vì vậy là thước
+đo chính, và mọi bảng ACC phải in kèm mức cơ sở đoán-theo-đa-số của bộ tương ứng. Thứ
+hai, Junyi có phân bố độ dài \emph{lệch} chứ không \emph{dài}: trung vị $20$ nhưng cực
+đại $22{.}067$, nên trung bình không mô tả đúng nhóm học sinh nào và RQ1 trên bộ này
+phải phân tích theo phân vị.
+
+\subsection{Giới hạn dữ liệu thực nghiệm}
+\label{sec:gioi-han-du-lieu}
+
+Tính đến 20/08/2026, cả bốn bộ dữ liệu đã được tải, tiền xử lý và dựng đồ thị khái
+niệm trong repository. Ba trong bốn bộ yêu cầu thao tác thủ công (form đăng ký hoặc
+tài khoản CMU DataShop); hướng dẫn chi tiết nằm tại \texttt{data/raw/README.md} và
+lệnh \texttt{scripts/download\_data.py --check}. Bốn giới hạn dưới đây phải được
+tính đến khi đọc mọi kết quả ở Chương~\ref{ch:thuc-nghiem}.
+
+\begin{itemize}
+  \item \textbf{Thư viện pyKT} liệt kê link gốc của từng benchmark, \emph{không} phân
+        phối file CSV thô. Google Drive trong README pyKT chỉ chứa kết quả tinh chỉnh
+        siêu tham số, không phải dữ liệu gốc.
+  \item \textbf{Junyi Academy} (DataShop \#1198) \emph{không} nằm trong bộ sưu tập dataset
+        của pyKT. Do đó, phần tái hiện kết quả công bố ở Giai đoạn~2 chỉ đối chiếu được
+        trên \texttt{ASSISTments2009}, \texttt{ASSISTments2017} và \texttt{Statics2011};
+        vai trò của Junyi trong nghiên cứu này là khác --- đây là bộ \emph{duy nhất}
+        có đồ thị tiền đề do chuyên gia biên soạn, tức là bộ duy nhất trả lời được
+        nhánh \emph{prerequisite} của RQ2.
+  \item \textbf{\texttt{Statics2011} hiện dùng bản phân phối cộng đồng} ở định dạng
+        triplet DKT, không phải bản export chính thức từ DataShop: bản này đã qua tiền
+        xử lý của bên thứ ba, không có mã học sinh gốc, và thiếu khoảng $2{,}9\%$ tương
+        tác so với con số $194{.}947$ trong tài liệu. Pipeline ghép lại hai tệp
+        train/test rồi tự chia theo giao thức chung để mọi bộ đi qua đúng một quy trình.
+  \item \textbf{Quy mô Junyi vượt phần cứng thực nghiệm.} Bản đầy đủ có
+        $25{.}853{.}389$ tương tác của $191{.}874$ học sinh; GPU sử dụng trong nghiên
+        cứu có $4$~GB bộ nhớ. Các thực nghiệm vì vậy chạy trên \emph{mẫu con lấy theo
+        học sinh} --- không lấy mẫu theo tương tác, vì bỏ bớt tương tác lẻ sẽ rút ngắn
+        mọi chuỗi và làm sai lệch đúng biến mà RQ1 đo. Tỉ lệ lấy mẫu được ghi trong
+        \texttt{meta.json} và công bố kèm mọi bảng kết quả trên bộ này.
+\end{itemize}
+
+\subsection{Ba quyết định tiền xử lý riêng của Junyi Academy}
+\label{sec:junyi-tien-xu-ly}
+
+Junyi khác ba bộ còn lại ở dạng định danh, nên ba quyết định sau được ghi lại để bảo
+đảm tái lập (cài đặt tại \texttt{src/data/loader.py}):
+
+\begin{enumerate}
+  \item \textbf{Không tách khái niệm theo dấu gạch dưới.} Mã khái niệm của Junyi là
+        \emph{tên bài tập} (\texttt{telling\_time\_0.5}, \texttt{multiplication\_1}),
+        trong khi \texttt{ASSISTments2009} mã hoá bài tập nhiều kỹ năng thành chuỗi
+        \texttt{skill1\_skill2}. Áp quy tắc tách của bộ sau vào bộ trước sẽ bịa ra hàng
+        chục khái niệm không tồn tại. Quy tắc này nay là thuộc tính khai báo riêng của
+        từng bộ, và chỉ \texttt{ASSISTments2009} bật nó.
+  \item \textbf{Câu hỏi được định nghĩa là \texttt{exercise--problem\_type}.} Log của
+        Junyi không có cột mã câu hỏi riêng: \texttt{exercise} là khái niệm, còn
+        \texttt{problem\_type} là mẫu đề học sinh gặp bên trong bài tập đó. Ghép hai
+        trường cho $2{.}835$ câu hỏi trên $722$ khái niệm, đủ mịn để nhúng Rasch của
+        AKT có tham số độ khó riêng. Khoảng $44\%$ số dòng mang giá trị giữ chỗ
+        \texttt{0}; những dòng đó giữ nguyên tên bài tập thay vì sinh ra một mã câu hỏi
+        giả.
+  \item \textbf{Đọc theo lô hai triệu dòng.} Log gốc là $2{,}5$~GB $/$ $25{.}925{.}992$
+        dòng; đọc một lần chiếm hơn $10$~GB RAM. Rút gọn từng lô về sáu cột chuẩn trước
+        khi đọc lô kế tiếp giữ đỉnh bộ nhớ ở $4{,}7$~GB và tổng thời gian tiền xử lý ở
+        $4$~phút~$56$~giây.
+\end{enumerate}
+
+\section{Tiền xử lý dữ liệu}
+\label{sec:tien-xu-ly}
+% TODO: Làm sạch (loại bản ghi thiếu nhãn, trùng lặp), gộp multi-skill,
+% đánh chỉ số lại khái niệm/câu hỏi, cắt/đệm chuỗi với max_seq_len = 200,
+% tuân thủ quy ước của pyKT để tránh rò rỉ dữ liệu.
+
+\section{Xây dựng đồ thị khái niệm cho GKT}
+\label{sec:do-thi}
+% TODO: Bon phuong an - xem bang duoi va docs/notes/dataset_comparison.md muc 4.
+% Dinh nghia mat do do thi: rho = |E| / |V|^2.
+
+Bốn biến thể đồ thị được dựng cho GKT. Hai biến thể đầu áp dụng cho cả bốn bộ dữ liệu;
+hai biến thể sau chỉ tồn tại trên Junyi Academy, vì đây là bộ duy nhất kèm theo tri thức
+tiền đề của chuyên gia.
+
+\begin{itemize}
+  \item \emph{dense} --- nối mọi cặp khái niệm. Nhóm đối chứng ``không có cấu trúc'':
+        cho biết bao nhiêu phần lợi thế của GKT đến từ bản thân cơ chế truyền thông điệp
+        chứ không từ quan hệ cụ thể được mã hoá.
+  \item \emph{transition} --- ước lượng $P(\text{kế tiếp} = j \mid \text{hiện tại} = i)$
+        từ các cặp tương tác liên tiếp của cùng một học sinh. Đây là phương án mà GKT gốc
+        đề xuất khi không có đồ thị chuyên gia, và là phương án duy nhất khả dụng cho
+        \texttt{ASSISTments} và \texttt{Statics2011}.
+  \item \emph{prerequisite} --- \textbf{bản đồ tri thức} của nền tảng Junyi
+        (\texttt{junyi\_Exercise\_table.csv}, cột \texttt{prerequisites}), nêu bài tập cha
+        mà học sinh cần thành thạo trước. Phủ $742/837$ bài tập; cạnh hướng từ bài tiên
+        quyết sang bài phụ thuộc, không có trọng số.
+  \item \emph{prerequisite\_annotated} --- \textbf{gán nhãn đám đông}
+        (\texttt{relationship\_annotation\_\{training,testing\}.csv}): $1{.}954$ cặp bài
+        tập được chấm trên thang ý kiến $1$--$9$, quy về $[0, 1]$ trước khi lọc ngưỡng.
+        Phủ hẹp hơn ($369$ bài tập) nhưng có trọng số liên tục. Cả hai tệp được gộp:
+        phép chia train/test của chúng thuộc về bài toán \emph{dự đoán quan hệ bài tập}
+        của bài báo gốc, còn ở đây các nhãn là \emph{đầu vào} chứ không phải nhãn học,
+        nên giữ lại một nửa chỉ làm đồ thị thưa đi. Một nghiên cứu về sau muốn \emph{học}
+        đồ thị rồi chấm điểm dựa trên các nhãn này bắt buộc phải khôi phục phép chia.
+\end{itemize}
+
+Hai nguồn tiền đề khác nhau cả về độ phủ lẫn hình dạng trọng số, nên chúng tách được câu
+hỏi ``đồ thị chuyên gia có hơn đồ thị học từ dữ liệu hay không'' khỏi câu hỏi ``mật độ
+bao nhiêu là tối ưu'' --- xem RQ2 ở Chương~\ref{ch:thuc-nghiem}.
+
+\begin{remark}[Nút cô lập là ràng buộc thật, không phải chi tiết kỹ thuật]
+Số \emph{nút cô lập} phải được báo cáo cùng mật độ. Trên Junyi, đồ thị
+\emph{prerequisite} để $235/722$ khái niệm ($33\%$) không có cạnh ra, và
+\emph{prerequisite\_annotated} để $371/722$ ($51\%$). Ở một khái niệm không có cạnh ra,
+GKT không nhận được thông điệp nào và \textbf{thoái hoá đúng về DKT}. Kết quả trên
+\emph{prerequisite\_annotated} vì vậy phải đọc là ``GKT trên $49\%$ khái niệm cộng DKT
+trên phần còn lại'', chứ không phải ``GKT với đồ thị chuyên gia''.
+\end{remark}
+
+\section{Giao thức chia tập và chống rò rỉ dữ liệu}
+\label{sec:chia-tap}
+% TODO: Chia THEO HỌC SINH 80/20; 5-fold cross-validation trong tập train.
+% Nhấn mạnh: không chia theo tương tác - đây là nguyên nhân rò rỉ phổ biến.
+
+\section{Cài đặt mô hình trên khung làm việc thống nhất}
+\label{sec:cai-dat}
+% TODO: Hợp đồng chung BaseKTModel; vai trò của pyKT làm tham chiếu đối chiếu;
+% mô tả cấu trúc mã nguồn (src/data, src/models, src/training, src/evaluation).
+
+\section{Thước đo đánh giá}
+\label{sec:thuoc-do}
+
+\subsection{Chất lượng dự đoán}
+% TODO: AUC, ACC, RMSE - tính trên các bước thời gian hợp lệ (không phải padding).
+
+\subsection{Chi phí tính toán}
+% TODO: Thời gian huấn luyện/epoch, bộ nhớ GPU đỉnh, số tham số.
+
+\section{Thiết kế các thí nghiệm biến thiên}
+\label{sec:thiet-ke-ablation}
+% TODO: RQ1 - max_seq_len in {50, 100, 200, 500} và AUC theo vị trí bước thời gian.
+%       RQ2 - loại đồ thị x mức tỉa cạnh -> AUC theo mật độ.
+%       RQ3 - ablation AKT: bỏ Rasch / thay monotonic attention / bỏ suy giảm khoảng cách.
+
+\section{Môi trường và quy trình thực nghiệm}
+\label{sec:moi-truong}
+% TODO: Phần cứng (CPU, RAM, GPU + VRAM), Python 3.11, PyTorch, PyTorch Geometric,
+% quản lý phụ thuộc bằng uv với uv.lock; cố định seed; 3 seed cho mỗi cấu hình;
+% báo cáo trung bình +- độ lệch chuẩn.
+
+\section{Phương pháp phân tích thống kê}
+\label{sec:thong-ke}
+% TODO: Paired t-test / Wilcoxon signed-rank trên các seed và fold; mức ý nghĩa alpha = 0.05.

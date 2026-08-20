@@ -1,0 +1,82 @@
+\chapter{THỰC NGHIỆM VÀ KẾT QUẢ}
+\label{ch:thuc-nghiem}
+
+% =============================================================================
+% Khung chương 4. Xem docs/PLAN.md, mục 4.2.1.
+% LƯU Ý: mọi bảng và hình trong chương này được SINH TỰ ĐỘNG bởi
+%        scripts/make_report.py - không nhập số liệu thủ công.
+% =============================================================================
+
+\section{Cấu hình thực nghiệm}
+\label{sec:cau-hinh}
+% TODO: Siêu tham số cuối cùng cho từng cặp (mô hình, bộ dữ liệu);
+% chi tiết đầy đủ đặt ở Phụ lục.
+
+\section{Xác nhận tái hiện kết quả}
+\label{sec:tai-hien}
+% TODO: So sánh AUC của cài đặt trong đề tài với con số công bố (pyKT)
+% trên ASSISTments2009. Tiêu chí đạt: sai lệch <= 0.01.
+% \input{tables/reproduction_check}
+
+\section{Kết quả so sánh chính}
+\label{sec:ket-qua-chinh}
+
+\subsection{Chất lượng dự đoán}
+% TODO: Bảng AUC/ACC/RMSE - 3 mô hình x 4 bộ dữ liệu, trung bình +- độ lệch chuẩn.
+% \input{tables/main_results}
+
+\subsection{Kiểm định ý nghĩa thống kê}
+% TODO: Kết quả paired t-test / Wilcoxon giữa các cặp mô hình.
+% \input{tables/significance_tests}
+
+\subsection{Đường cong ROC và đường cong huấn luyện}
+% \begin{figure}[H] \centering
+%   \includegraphics[width=\textwidth]{roc_curves.pdf}
+%   \caption{Đường cong ROC của DKT, GKT và AKT trên bốn bộ dữ liệu.}
+%   \label{fig:roc}
+% \end{figure}
+
+\section{Độ phức tạp tính toán}
+\label{sec:chi-phi}
+% TODO: Bảng thời gian/epoch, bộ nhớ GPU đỉnh, số tham số;
+% biểu đồ đánh đổi AUC vs. thời gian huấn luyện.
+% \input{tables/computational_cost}
+
+\section{RQ1 --- Ảnh hưởng của độ dài chuỗi làm bài}
+\label{sec:rq1}
+% TODO: AUC theo max_seq_len in {50, 100, 200, 500};
+% AUC theo vị trí bước thời gian (đầu/giữa/cuối chuỗi).
+% \begin{figure}[H] \centering
+%   \includegraphics[width=\textwidth]{rq1_seq_length.pdf}
+%   \caption{Ảnh hưởng của độ dài chuỗi tương tác tới AUC của ba mô hình.}
+%   \label{fig:rq1}
+% \end{figure}
+
+\section{RQ2 --- Ảnh hưởng của mật độ đồ thị tri thức}
+\label{sec:rq2}
+% TODO: AUC của GKT theo mật độ đồ thị với ba cách xây đồ thị.
+% \begin{figure}[H] \centering
+%   \includegraphics[width=\textwidth]{rq2_graph_density.pdf}
+%   \caption{Quan hệ giữa mật độ đồ thị khái niệm và AUC của GKT.}
+%   \label{fig:rq2}
+% \end{figure}
+
+\section{RQ3 --- Đóng góp của cơ chế chú ý trong AKT}
+\label{sec:rq3}
+% TODO: Kết quả ablation (bỏ Rasch / attention chuẩn / bỏ suy giảm khoảng cách)
+% và trực quan hóa bản đồ attention.
+% \input{tables/akt_ablation}
+% \begin{figure}[H] \centering
+%   \includegraphics[width=0.85\textwidth]{rq3_attention_map.pdf}
+%   \caption{Bản đồ trọng số chú ý của AKT trên một chuỗi tương tác mẫu.}
+%   \label{fig:rq3-attn}
+% \end{figure}
+
+\section{Phân tích bổ sung}
+\label{sec:bo-sung}
+% TODO (nếu còn thời gian): tình huống cold-start (học sinh ít tương tác);
+% hiệu chuẩn xác suất (reliability diagram, ECE).
+
+\section{Tổng hợp kết quả}
+\label{sec:tong-hop-kq}
+% TODO: Bảng tóm tắt các phát hiện chính, làm cầu nối sang Chương 5.

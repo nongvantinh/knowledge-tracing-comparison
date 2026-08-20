@@ -1,0 +1,21 @@
+# Junyi Academy. The full corpus is 191,874 learners / 25,853,389 interactions,
+# which does not fit the project's 4 GB GPU, so experiments run on a learner-level
+# subsample fixed at 20,000 learners (docs/PLAN.md 1.7). Rebuild it with:
+#   uv run python scripts/preprocess.py --dataset junyi --max-learners 20000
+#   uv run python scripts/build_graph.py --dataset junyi
+#
+# Sampling is by learner, never by interaction: dropping individual interactions
+# would shorten every sequence and corrupt exactly the variable RQ1 measures.
+# The sampling ratio is recorded in meta.json and must be reported in Chapter 3.
+data:
+  dataset: junyi
+  # The subsample lives in its own directory so the full build stays intact for
+  # Table 3.1; scripts/train.py checks the two agree before training.
+  processed_name: junyi_sub20000
+  subsample_learners: 20000
+  max_seq_len: 200
+
+train:
+  # 722 concepts -- the largest vocabulary of the four. GKT's O(C^2) message
+  # passing is what sets this ceiling; DKT and AKT could afford more.
+  batch_size: 32

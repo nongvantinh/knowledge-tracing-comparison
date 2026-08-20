@@ -1,0 +1,50 @@
+\chapter{PHỤ LỤC}
+\label{ch:phu-luc}
+\addcontentsline{toc}{chapter}{PHỤ LỤC}
+
+% =============================================================================
+% Khung phụ lục. Xem docs/PLAN.md, mục 4.2.4.
+% =============================================================================
+
+\section{Bảng siêu tham số đầy đủ}
+\label{app:sieu-tham-so}
+% TODO: Bảng đầy đủ siêu tham số của từng cặp (mô hình, bộ dữ liệu),
+% sinh tự động từ experiments/configs/.
+% \input{tables/hyperparameters_full}
+
+\section{Kết quả chi tiết theo từng seed}
+\label{app:ket-qua-seed}
+% TODO: Bảng dài liệt kê AUC/ACC/RMSE của toàn bộ các lượt chạy.
+% \input{tables/all_runs}
+
+\section{Cấu trúc mã nguồn}
+\label{app:ma-nguon}
+% TODO: Cây thư mục dự án và mô tả vai trò từng module.
+
+\section{Hướng dẫn tái lập kết quả}
+\label{app:tai-lap}
+
+Toàn bộ môi trường được quản lý bằng \code{uv} với tệp \code{uv.lock} được cam kết
+vào hệ thống quản lý phiên bản, bảo đảm cài đặt lại đúng phiên bản mọi thư viện.
+
+\begin{lstlisting}[language=bash, caption={Tái lập môi trường và chạy lại toàn bộ thí nghiệm}]
+# 1. Cai dat moi truong (uv tu doc .python-version va uv.lock)
+uv sync --group dev
+
+# 2. Tai va tien xu ly du lieu
+uv run python scripts/download_data.py --dataset all
+uv run python scripts/preprocess.py --dataset all
+
+# 3. Chay toan bo ma tran thi nghiem
+uv run bash scripts/run_all_experiments.sh
+
+# 4. Sinh bang LaTeX va bieu do
+uv run python scripts/make_report.py
+
+# 5. Bien dich bao cao
+cd reports/latex && latexmk -xelatex main.tex
+\end{lstlisting}
+
+\section{Thông tin phần cứng thực nghiệm}
+\label{app:phan-cung}
+% TODO: CPU, RAM, GPU + VRAM, phiên bản CUDA, hệ điều hành.

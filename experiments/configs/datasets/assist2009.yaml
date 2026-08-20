@@ -1,0 +1,9 @@
+# ASSISTments2009 skill-builder. Measured: 3,884 learners, 337,550 interactions,
+# 123 concepts, 17,751 questions, correct rate 0.6534, median true length 26.
+# The short-sequence end of RQ1's axis.
+data:
+  dataset: assist2009
+  max_seq_len: 200
+
+train:
+  batch_size: 64
