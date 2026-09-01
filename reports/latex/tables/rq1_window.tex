@@ -1,0 +1,27 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{RQ1: AUC theo độ dài cửa sổ lịch sử (\texttt{max\_seq\_len}). Cột $\Delta$ là mức tăng từ $50$ lên $200$ bước, tức phần chất lượng mà mô hình \emph{thực sự} lấy được từ lịch sử dài hơn, và đây chính là cột cần đọc, không phải giá trị AUC tuyệt đối. Cả ba cột dùng cùng một seed và cùng ba fold, nên $\Delta$ là so sánh nội bộ từng lượt chạy. GKT không có trong bảng: ba cửa sổ nhân với chi phí của GKT sẽ chiếm trọn ngân sách còn lại.}
+  \label{tab:rq1-window}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccr}
+    \toprule
+    Mô hình & 50 & 100 & 200 & $\Delta$ & $n$ \\
+    \midrule
+    \multicolumn{6}{l}{\textit{ASSISTments2009}} \\
+    \quad DKT & 0,8147 & 0,8153 & 0,8204 & 0,0057 & 3 \\
+    \quad AKT & 0,8030 & 0,8085 & 0,8214 & 0,0184 & 3 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Statics2011}} \\
+    \quad DKT & 0,7522 & 0,7622 & 0,7584 & 0,0062 & 3 \\
+    \quad AKT & 0,7692 & 0,7937 & 0,8033 & 0,0341 & 3 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Junyi Academy}} \\
+    \quad DKT & 0,7906 & 0,7886 & 0,7912 & 0,0005 & 3 \\
+    \quad AKT & 0,8042 & 0,8045 & 0,8065 & 0,0023 & 3 \\
+    \addlinespace
+    \bottomrule
+  \end{tabular}
+  }
+\end{table}

@@ -8,24 +8,54 @@
 
 \section{Bảng siêu tham số đầy đủ}
 \label{app:sieu-tham-so}
-% TODO: Bảng đầy đủ siêu tham số của từng cặp (mô hình, bộ dữ liệu),
-% sinh tự động từ experiments/configs/.
-% \input{tables/hyperparameters_full}
+Bảng~\ref{tab:sieu-tham-so} được đọc trực tiếp từ thư mục \code{experiments/configs/}, nên nội dung của nó không thể lệch khỏi cấu hình đã thực sự chạy. Các giá trị siêu tham số đều được kế thừa từ bài báo gốc của từng mô hình mà không qua quá trình tinh chỉnh (Mục~\ref{subsec:han-che-ngan-sach}).
+
+\input{tables/hyperparameters_full}
 
 \section{Kết quả chi tiết theo từng seed}
 \label{app:ket-qua-seed}
-% TODO: Bảng dài liệt kê AUC/ACC/RMSE của toàn bộ các lượt chạy.
-% \input{tables/all_runs}
+Bảng~\ref{tab:ket-qua-seed} liệt kê kết quả của từng giá trị seed, được lấy trung bình qua các fold thuộc seed đó. Đây là mức chi tiết cho phép người đọc kiểm tra được điều đáng kiểm tra nhất, cụ thể là các seed có đồng thuận với nhau hay không, mà không phải đọc hết $306$ dòng dữ liệu. Toàn bộ số liệu ở mức từng lượt chạy được lưu tại tệp \code{experiments/results/all\_runs.csv}.
+
+\input{tables/all_runs}
 
 \section{Cấu trúc mã nguồn}
 \label{app:ma-nguon}
-% TODO: Cây thư mục dự án và mô tả vai trò từng module.
+\begin{lstlisting}[caption={Cấu trúc mã nguồn của đề tài}]
+src/
+  data/         nap du lieu, tien xu ly, chia tap, dung do thi khai niem
+  models/       dkt.py, gkt.py, akt.py + base.py (hop dong chung), registry.py
+  training/     vong lap huan luyen, ham mat mat, dung som, do chi phi
+  evaluation/   cac thuoc do (AUC/ACC/RMSE) va thuoc do tach theo vi tri buoc
+  analysis/     eda.py (Chuong 3), results.py (bang + kiem dinh Chuong 4)
+  utils/        config, paths, seed, plotting, format, torch_env
+scripts/
+  download_data.py        tai du lieu tho
+  preprocess.py           sinh data/processed/
+  build_graph.py          dung bon bien the do thi khai niem
+  train.py                huan luyen mot luot (mot config, mot seed, mot fold)
+  run_experiment_matrix.py  ma tran thi nghiem, resume duoc
+  run_phase3.sh           chay ca nam chang theo thu tu uu tien
+  analyse_rq1.py          cham lai checkpoint, AUC theo vi tri buoc
+  aggregate_results.py    experiments/results/ -> bang LaTeX
+  make_figures.py         experiments/results/ -> hinh ve
+  make_dataset_table.py   data/processed/ -> Bang 3.1 va bang lap lai
+  make_report.py          chay toan bo cac buoc sinh bang/hinh
+experiments/
+  configs/      cau hinh YAML phan lop (_base -> datasets/ -> <model>_<dataset>)
+  results/      mot thu muc moi luot chay: metrics.json, config.yaml, best.pt
+  logs/         log cua sweep
+tests/          398 test, chay bang: uv run pytest
+reports/
+  latex/        main.tex, chapters/, tables/ (sinh tu dong)
+  figures/      hinh ve (sinh tu dong), PDF vector + PNG
+\end{lstlisting}
+
+Có hai điểm về cấu trúc mã nguồn này đáng được nêu rõ. Thứ nhất, hai thư mục \code{reports/latex/tables/} và \code{reports/figures/} \emph{hoàn toàn} là đầu ra được sinh tự động, nghĩa là không có tệp nào trong hai thư mục đó bị sửa bằng tay, và tập lệnh \code{scripts/make\_report.py} có thể sinh lại toàn bộ. Thứ hai, tệp \code{src/models/base.py} định nghĩa hợp đồng giao diện chung mà cả ba mô hình đều tuân theo; đây chính là thành phần khiến phép so sánh trở nên có kiểm soát (Mục~\ref{sec:cai-dat}).
 
 \section{Hướng dẫn tái lập kết quả}
 \label{app:tai-lap}
 
-Toàn bộ môi trường được quản lý bằng \code{uv} với tệp \code{uv.lock} được cam kết
-vào hệ thống quản lý phiên bản, bảo đảm cài đặt lại đúng phiên bản mọi thư viện.
+Toàn bộ môi trường thực nghiệm được quản lý bằng công cụ \code{uv}, trong đó tệp \code{uv.lock} được cam kết vào hệ thống quản lý phiên bản nhằm bảo đảm việc cài đặt lại đúng phiên bản của mọi thư viện phụ thuộc.
 
 \begin{lstlisting}[language=bash, caption={Tái lập môi trường và chạy lại toàn bộ thí nghiệm}]
 # 1. Cai dat moi truong (uv tu doc .python-version va uv.lock)
@@ -35,11 +65,14 @@ uv sync --group dev
 uv run python scripts/download_data.py --dataset all
 uv run python scripts/preprocess.py --dataset all
 
-# 3. Chay toan bo ma tran thi nghiem
-uv run bash scripts/run_all_experiments.sh
+# 3. Chay toan bo ma tran thi nghiem (~34 gio GPU, resume duoc)
+uv run bash scripts/run_phase3.sh
+#    Xem truoc ke hoach va thoi gian du kien, khong chay gi:
+uv run bash scripts/run_phase3.sh --dry-run
 
 # 4. Sinh bang LaTeX va bieu do
 uv run python scripts/make_report.py
+uv run python scripts/make_figures.py
 
 # 5. Bien dich bao cao
 cd reports/latex && latexmk -xelatex main.tex
@@ -47,4 +80,25 @@ cd reports/latex && latexmk -xelatex main.tex
 
 \section{Thông tin phần cứng thực nghiệm}
 \label{app:phan-cung}
-% TODO: CPU, RAM, GPU + VRAM, phiên bản CUDA, hệ điều hành.
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Cấu hình} \\
+\midrule
+CPU             & Intel Core i7-11800H, $8$ nhân $/$ $16$ luồng, $2{,}30$~GHz \\
+RAM             & $38$~GB \\
+GPU             & NVIDIA GeForce RTX~3050~Ti Laptop, \textbf{$4$~GB VRAM} \\
+Driver NVIDIA   & $590.48.01$ \\
+Hệ điều hành    & Ubuntu $25.10$ \\
+Python          & $3.11.14$ \\
+PyTorch         & $2.13$ (CUDA $13.0$) \\
+Quản lý môi trường & \code{uv}, khoá phiên bản bằng \code{uv.lock} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\vspace{0.3cm}
+
+Toàn bộ $306$ lượt huấn luyện của nghiên cứu đều chạy trên đúng một thiết bị GPU nêu trên, với tổng thời gian khoảng $34$ giờ và được phân chia theo từng chặng như sau: ma trận chính của DKT cùng AKT chiếm $4{,}9$ giờ; RQ1 chiếm $1{,}4$ giờ; RQ3 chiếm $13{,}2$ giờ; ma trận chính của GKT chiếm $9{,}4$ giờ; và RQ2 chiếm $5{,}2$ giờ. Không có lượt chạy nào thất bại hoặc gặp tình trạng hết bộ nhớ.
+
+\textbf{Dung lượng $4$~GB là ràng buộc chi phối toàn bộ thiết kế thực nghiệm}, và tác động của nó rất không đồng đều giữa các mô hình: mô hình DKT sử dụng đỉnh bộ nhớ từ $108$ đến $190$~MiB, mô hình AKT từ $865$ đến $869$~MiB, còn mô hình GKT từ $1{.}733$ đến $2{.}157$~MiB (Bảng~\ref{tab:cost}). Chính GKT là mô hình đẩy ma trận thí nghiệm tới sát giới hạn phần cứng, đồng thời cũng là nguyên nhân của mọi phần phạm vi bị cắt giảm (Mục~\ref{subsec:han-che-ngan-sach}).

@@ -1,0 +1,36 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{Kết quả trên tập kiểm tra của ba mô hình, trung bình $\pm$ độ lệch chuẩn qua các lần chạy (seed $\times$ fold). ACC phải được đọc cùng baseline đoán theo đa số của từng bộ.}
+  \label{tab:main-results}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccrc}
+    \toprule
+    Mô hình & AUC & ACC & RMSE & $n$ & seed$\times$fold \\
+    \midrule
+    \multicolumn{6}{l}{\textit{ASSISTments2009} (baseline 0,6661)} \\
+    \quad DKT & 0,8200 $\pm$ 0,0006 & 0,7724 $\pm$ 0,0009 & 0,3922 $\pm$ 0,0004 & 15 & 3$\times$5 \\
+    \quad GKT & 0,8257 $\pm$ 0,0004 & 0,7767 $\pm$ 0,0010 & 0,3892 $\pm$ 0,0003 & 3 & 1$\times$3$^{\ast}$ \\
+    \quad AKT & 0,8228 $\pm$ 0,0019 & 0,7718 $\pm$ 0,0017 & 0,3949 $\pm$ 0,0012 & 15 & 3$\times$5 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{ASSISTments2017} (baseline 0,6272)} \\
+    \quad DKT & 0,7214 $\pm$ 0,0007 & 0,6882 $\pm$ 0,0007 & 0,4479 $\pm$ 0,0003 & 15 & 3$\times$5 \\
+    \quad GKT & 0,7391 $\pm$ 0,0003 & 0,6983 $\pm$ 0,0001 & 0,4414 $\pm$ 0,0002 & 3 & 1$\times$3$^{\ast}$ \\
+    \quad AKT & \textbf{0,7413 $\pm$ 0,0012} & \textbf{0,7019 $\pm$ 0,0011} & 0,4408 $\pm$ 0,0007 & 15 & 3$\times$5 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Statics2011} (baseline 0,7477)} \\
+    \quad DKT & 0,7582 $\pm$ 0,0014 & 0,7673 $\pm$ 0,0009 & 0,3984 $\pm$ 0,0006 & 15 & 3$\times$5 \\
+    \quad GKT & 0,7653 $\pm$ 0,0008 & 0,7695 $\pm$ 0,0016 & 0,3961 $\pm$ 0,0001 & 3 & 1$\times$3$^{\ast}$ \\
+    \quad AKT & \textbf{0,8036 $\pm$ 0,0036} & \textbf{0,7862 $\pm$ 0,0031} & 0,3844 $\pm$ 0,0022 & 15 & 3$\times$5 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Junyi Academy} (baseline 0,8323)} \\
+    \quad DKT & 0,7912 $\pm$ 0,0005 & 0,8500 $\pm$ 0,0004 & 0,3355 $\pm$ 0,0003 & 15 & 3$\times$5 \\
+    \quad GKT & -- & -- & -- & -- & -- \\
+    \quad AKT & \textbf{0,8058 $\pm$ 0,0007} & \textbf{0,8545 $\pm$ 0,0005} & 0,3300 $\pm$ 0,0005 & 15 & 3$\times$5 \\
+    \addlinespace
+    \bottomrule
+  \end{tabular}
+  }
+  \par\vspace{2pt}\footnotesize $^{\ast}$ Ô có số lần chạy ít hơn $3 \times 5$; xem ghi chú về ngân sách tính toán (Mục~\ref{subsec:han-che-ngan-sach}). \textbf{In đậm} = tốt nhất trên bộ đó, và chỉ được in khi khoảng cách so với mô hình đứng thứ hai lớn hơn độ lệch chuẩn đo được. Ô chạy trên \emph{một seed duy nhất} không bao giờ được in đậm: độ lệch chuẩn của nó chỉ tính qua các fold nên bỏ sót biến thiên do khởi tạo, tức trông ổn định hơn mà không phải được đo kỹ hơn. Ô như vậy vẫn được báo cáo đầy đủ, chỉ không được coi là thắng.
+\end{table}

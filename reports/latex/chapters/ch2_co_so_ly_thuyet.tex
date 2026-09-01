@@ -1,72 +1,550 @@
 \chapter{CƠ SỞ LÝ THUYẾT VÀ TỔNG QUAN NGHIÊN CỨU}
 \label{ch:co-so-ly-thuyet}
 
-% =============================================================================
-% Khung chương 2. Xem docs/PLAN.md, mục 4.1.2.
-% =============================================================================
-
 \section{Bài toán Theo dõi Tri thức}
 \label{sec:bai-toan-kt}
-% TODO: Phát biểu hình thức. Cho chuỗi tương tác của người học
-%   X = {(q_1, a_1), ..., (q_t, a_t)},  q: câu hỏi/khái niệm, a in {0,1}: đúng/sai.
-% Mục tiêu: dự đoán P(a_{t+1} = 1 | q_{t+1}, X_{1..t}).
+
+Xét một người học lần lượt tương tác với hệ thống. Mỗi tương tác tại bước $t$ được
+biểu diễn bằng một cặp
+\begin{equation}
+  x_t = (q_t, a_t), \qquad q_t \in \{1, \dots, Q\}, \qquad a_t \in \{0, 1\},
+\end{equation}
+trong đó $q_t$ là câu hỏi (hoặc khái niệm) được hỏi và $a_t$ là kết quả trả lời, nhận
+giá trị $1$ nếu người học trả lời đúng và $0$ nếu trả lời sai. Lịch sử làm bài tính đến
+bước $t$ được ký hiệu là $X_{1:t} = (x_1, \dots, x_t)$.
+
+Bài toán Theo dõi Tri thức là bài toán ước lượng
+\begin{equation}
+  \hat{y}_{t+1} \;=\; P\!\left(a_{t+1} = 1 \,\middle|\, q_{t+1},\, X_{1:t}\right).
+  \label{eq:kt}
+\end{equation}
+
+Ba nhận xét sau đây về công thức~\eqref{eq:kt} định hình toàn bộ phần còn lại của
+chương.
+
+Thứ nhất, đại lượng thực sự cần quan tâm là \emph{mức thành thạo} của người học, và đó
+là một biến \textbf{tiềm ẩn}: nó không xuất hiện trong công thức và không bao giờ được
+quan sát trực tiếp. Vì vậy, mọi mô hình theo dõi tri thức đều là mô hình biến tiềm ẩn,
+và mọi phép so sánh giữa các mô hình đều là so sánh gián tiếp thông qua khả năng dự
+đoán $a_{t+1}$.
+
+Thứ hai, $q_{t+1}$ nằm trong phần điều kiện, nghĩa là mô hình được biết \emph{câu hỏi
+tiếp theo là câu nào} trước khi đưa ra dự đoán. Đây là chi tiết dễ bị cài đặt sai và
+cũng là một trong những nguồn rò rỉ dữ liệu mà \cite{liu2022pykt} đã nêu.
+
+Thứ ba, các câu hỏi được nhóm lại thành \textbf{khái niệm} (kỹ năng). Số khái niệm $C$
+thường nhỏ hơn số câu hỏi $Q$ rất nhiều, chẳng hạn trên bộ Junyi là $722$ so với
+$2{.}835$. Việc mô hình hoá ở mức khái niệm giúp mỗi đơn vị có nhiều dữ liệu hơn nhưng
+lại bỏ mất khác biệt độ khó giữa các câu hỏi thuộc cùng một khái niệm; đây chính là
+khoảng trống mà cơ chế nhúng Rasch của AKT nhắm tới.
 
 \section{Các phương pháp truyền thống}
 \label{sec:truyen-thong}
 
 \subsection{Bayesian Knowledge Tracing (BKT)}
-% TODO: HMM 2 trạng thái, 4 tham số (prior, learn, guess, slip); hạn chế.
+
+BKT \cite{corbett1994bkt} mô hình hoá mỗi khái niệm bằng một mô hình Markov ẩn với hai
+trạng thái là \emph{đã thành thạo} và \emph{chưa thành thạo}. Mỗi khái niệm được đặc
+trưng bởi bốn tham số: $P(L_0)$ là xác suất thành thạo ban đầu, $P(T)$ là xác suất
+chuyển từ chưa thành thạo sang đã thành thạo sau một lần luyện tập, $P(G)$ là xác suất
+đoán đúng khi chưa thành thạo (guess), và $P(S)$ là xác suất trả lời sai khi đã thành
+thạo (slip).
+
+Ưu điểm của BKT nằm ở \emph{tính giải thích}, bởi cả bốn tham số đều mang ý nghĩa sư
+phạm trực tiếp. Ba hạn chế khiến mô hình này bị vượt qua gồm: (i) mỗi khái niệm được mô
+hình hoá một cách \emph{độc lập}, nên không nắm bắt được quan hệ tiền đề; (ii) trạng
+thái nhị phân không biểu diễn được mức thành thạo từng phần; (iii) giả định rằng tri
+thức đã thành thạo là \emph{không thể quên}, tức không tồn tại phép chuyển ngược, trái
+với thực tế học tập.
 
 \subsection{Lý thuyết ứng đáp câu hỏi (IRT) và mô hình Rasch}
-% TODO: Mô hình Rasch 1 tham số: P(đúng) = sigma(theta_học_sinh - b_độ_khó).
-% Đây là nền tảng cho nhúng Rasch của AKT.
+
+Lý thuyết ứng đáp câu hỏi tiếp cận bài toán theo một hướng khác: thay vì mô hình hoá
+quá trình học theo thời gian, nó mô hình hoá \emph{một lần trả lời}. Mô hình Rasch
+\cite{rasch1960probabilistic}, tức mô hình IRT một tham số, được phát biểu như sau
+\begin{equation}
+  P(a = 1 \mid \theta, b) \;=\; \sigma(\theta - b)
+  \;=\; \frac{1}{1 + e^{-(\theta - b)}},
+  \label{eq:rasch}
+\end{equation}
+với $\theta$ là năng lực người học và $b$ là độ khó câu hỏi, cùng đo trên một thang.
+
+Công thức~\eqref{eq:rasch} có dạng đơn giản nhưng chứa một ý tưởng mà các mô hình theo
+dõi tri thức dựa trên học sâu thời kỳ đầu đã bỏ mất: \textbf{các câu hỏi thuộc cùng một
+khái niệm không khó như nhau}. Đây là nền tảng trực tiếp của cơ chế nhúng Rasch trong
+AKT (Mục~\ref{sec:akt}). Cần lưu ý rằng $b$ là tham số \emph{được ước lượng từ dữ
+liệu}, nên chất lượng của nó phụ thuộc vào số lượt trả lời trên mỗi câu hỏi. Đại lượng
+này thay đổi từ $19$ tới $9{.}119$ lượt trên mỗi câu hỏi giữa bốn bộ dữ liệu được dùng
+ở đây, và đó là lý do Bảng~\ref{tab:rq3-ablation} phải in kèm đại lượng đó.
+
+\subsection{Mô hình hồi quy logistic có yếu tố (AFM, PFA)}
+
+Giữa BKT và các mô hình theo dõi tri thức dựa trên học sâu còn tồn tại một dòng nghiên
+cứu thứ ba, đó là hồi quy logistic trên các \emph{đặc trưng đếm}. Mô hình AFM
+\cite{cen2006afm} dự đoán xác suất trả lời đúng từ năng lực người học, độ khó của khái
+niệm và \emph{số lần} khái niệm đó đã được luyện tập; mô hình PFA \cite{pavlik2009pfa}
+tách số lần luyện tập thành số lần đúng và số lần sai, nhờ đó phân biệt được ``luyện tập
+nhiều và thành công'' với ``luyện tập nhiều mà vẫn sai''.
+
+Dòng nghiên cứu này đáng được nêu vì hai lý do liên quan trực tiếp tới cách đọc
+Chương~\ref{ch:thuc-nghiem}. Thứ nhất, nó cho thấy phần lớn tín hiệu dự đoán trong bài
+toán theo dõi tri thức nằm ở những đại lượng rất đơn giản như tỷ lệ trả lời đúng của
+người học, độ khó của khái niệm và số lần luyện tập, nên mọi phép so sánh giữa các mô
+hình học sâu đều phải được đặt cạnh một mức cơ sở, và Mục~\ref{sec:thuoc-do} thực hiện
+điều đó bằng mức đoán theo đa số. Thứ hai, một số nghiên cứu đối chứng cho thấy các mô
+hình logistic hoặc IRT mở rộng đạt kết quả \emph{ngang bằng hoặc tốt hơn} mạng nơ ron
+trên một phần đáng kể các bộ dữ liệu theo dõi tri thức
+\cite{wilson2016bkt, gervet2020deep}, đồng thời lợi thế của học sâu phụ thuộc mạnh vào
+lượng dữ liệu cùng độ dài chuỗi. Đây chính là biến số mà RQ1 của đề tài đo lường.
 
 \section{Deep Knowledge Tracing (DKT, 2015)}
 \label{sec:dkt}
-% TODO: Kiến trúc, công thức, hạn chế.
-% Cơ chế: biểu diễn tương tác x_t = (q_t, a_t) thành vector one-hot 2C chiều,
-% đưa qua LSTM để cập nhật ẩn trạng thái:  h_t = LSTM(x_t, h_{t-1}),
-% dự đoán  y_t = sigma(W h_t + b)  in R^C.
-% Hạn chế: coi các khái niệm tri thức là ĐỘC LẬP; suy giảm trí nhớ trên chuỗi dài;
-%          vấn đề nhất quán dự đoán (prediction inconsistency).
+
+DKT \cite{piech2015dkt} là mô hình theo dõi tri thức dựa trên học sâu đầu tiên. Mỗi
+tương tác được mã hoá one-hot trên $2C$ chiều nhằm phân biệt trường hợp ``làm khái niệm
+$c$ và trả lời đúng'' với trường hợp ``làm khái niệm $c$ và trả lời sai'':
+\begin{align}
+  h_t &= \mathrm{LSTM}(x_t, h_{t-1}), \label{eq:dkt-lstm}\\
+  y_t &= \sigma(W h_t + b) \;\in\; \mathbb{R}^{C}. \label{eq:dkt-out}
+\end{align}
+Vector $y_t$ cho xác suất trả lời đúng của \emph{mọi} khái niệm; dự đoán cho bước $t+1$
+chính là thành phần của $y_t$ ứng với khái niệm $c_{t+1}$. Hình~\ref{fig:kien-truc-dkt}
+tóm tắt kiến trúc này. Lõi hồi quy của mô hình là một LSTM \cite{hochreiter1997lstm};
+bài báo gốc cũng báo cáo biến thể RNN thuần, còn bản cài đặt của đề tài cho phép chọn
+thêm GRU \cite{cho2014gru} như trình bày tại Mục~\ref{sec:cai-dat}.
+
+Bước tiến của DKT là loại bỏ được nhu cầu khai báo trước cấu trúc tri thức, bởi mạng
+LSTM tự học biểu diễn từ dữ liệu. Ba hạn chế của mô hình đã được nêu trong chính bài báo
+gốc cùng các nghiên cứu tiếp sau:
+
+\begin{itemize}
+  \item \textbf{Giả định các khái niệm độc lập bị dồn vào một trạng thái duy nhất.}
+        Vector $h_t$ đại diện cho \emph{toàn bộ} tri thức của người học. Mô hình không
+        có chỗ để biểu diễn tình trạng ``thành thạo phép nhân nhưng chưa thành thạo
+        phép chia'' như hai đại lượng riêng biệt, và cũng không có cơ chế tường minh để
+        tri thức về khái niệm này ảnh hưởng tới khái niệm kia.
+  \item \textbf{Suy giảm trí nhớ trên chuỗi dài.} Toàn bộ quá khứ bị nén vào vector
+        $h_t$ có kích thước cố định, nên thông tin từ những bước xa bị mất dần. Đây là
+        dự đoán được kiểm chứng trực tiếp ở RQ1 (Mục~\ref{sec:rq1}).
+  \item \textbf{Không nhất quán trong dự đoán} \cite{yeung2018addressing, xiong2016dktanalysis}:
+        đầu ra có thể dao động một cách không hợp lý, chẳng hạn xác suất thành thạo một
+        khái niệm lại \emph{giảm} sau khi người học trả lời đúng khái niệm đó.
+\end{itemize}
+
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[length=2mm]},
+      font=\small,
+      box/.style  = {draw, rounded corners=2pt, minimum height=7.5mm,
+                     minimum width=16mm, align=center},
+      inp/.style  = {box, fill=black!5},
+      rnn/.style  = {box, fill=blue!10},
+      outp/.style = {box, fill=green!12},
+      note/.style = {font=\scriptsize, align=center, text=black!65},
+    ]
+    \def\dx{3.4}
+    \node[inp]  (x1) at (0,0)          {$x_{t-1}$};
+    \node[inp]  (x2) at (\dx,0)        {$x_{t}$};
+    \node[inp]  (x3) at (2*\dx,0)      {$x_{t+1}$};
+    \node[rnn]  (h1) at (0,1.7)        {LSTM};
+    \node[rnn]  (h2) at (\dx,1.7)      {LSTM};
+    \node[rnn]  (h3) at (2*\dx,1.7)    {LSTM};
+    \node[outp] (y1) at (0,3.4)        {$y_{t-1}$};
+    \node[outp] (y2) at (\dx,3.4)      {$y_{t}$};
+    \node[outp] (y3) at (2*\dx,3.4)    {$y_{t+1}$};
+
+    \foreach \i in {1,2,3}{%
+      \draw[->] (x\i) -- (h\i);
+      \draw[->] (h\i) -- (y\i);
+    }
+    \draw[->] (h1) -- node[above, font=\scriptsize] {$h_{t-1}$} (h2);
+    \draw[->] (h2) -- node[above, font=\scriptsize] {$h_{t}$}   (h3);
+    \node (dl) at (-1.6,1.7)      {$\cdots$};
+    \node (dr) at (2*\dx+1.6,1.7) {$\cdots$};
+    \draw[->] (dl) -- (h1);
+    \draw[->] (h3) -- (dr);
+
+    \node[note, below=3mm of x2, text width=52mm]
+      {$x_t$: mã hoá one-hot $2C$ chiều của cặp\\ (khái niệm $c_t$, đáp án $a_t$)};
+    \node[note, above=3mm of y2, text width=58mm]
+      {$y_t \in \mathbb{R}^{C}$: xác suất đúng của \emph{mọi} khái niệm;\\
+       dự đoán cho bước sau là $\hat y_{t+1} = y_t[c_{t+1}]$};
+  \end{tikzpicture}
+  \caption[Kiến trúc DKT]{Kiến trúc DKT \cite{piech2015dkt}. Toàn bộ tri thức của
+  người học bị nén vào một vector trạng thái $h_t$ duy nhất và được truyền dọc theo trục
+  thời gian. Đầu ra tại bước $t$ là xác suất trả lời đúng cho tất cả $C$ khái niệm,
+  trong đó chỉ thành phần ứng với khái niệm được hỏi ở bước $t+1$ được dùng để tính hàm
+  mất mát.}
+  \label{fig:kien-truc-dkt}
+\end{figure}
 
 \section{Graph-based Knowledge Tracing (GKT, 2019)}
 \label{sec:gkt}
-% TODO: Biểu diễn sơ đồ khái niệm thành đồ thị có hướng G = (V, E).
-% Ba bước: aggregate -> update (lan truyền thông điệp qua GNN) -> predict.
-% Khi người học tương tác với khái niệm v_i, GKT cập nhật trạng thái v_i và
-% lan truyền thông điệp tới các khái niệm liên quan v_j.
-% Ưu điểm: khai thác quan hệ tiền đề/phụ thuộc giữa các kỹ năng.
-% Hạn chế: phụ thuộc chất lượng đồ thị; chi phí tính toán O(|V|^2).
-% Bàn về các cách xây đồ thị: dense, transition (thống kê), prerequisite (chuyên gia).
+
+GKT \cite{nakagawa2019gkt} đưa quan hệ giữa các khái niệm trở lại một cách tường minh
+bằng cách áp dụng khuôn khổ \emph{truyền thông điệp} trên đồ thị \cite{gilmer2017mpnn},
+vốn cùng dòng với mạng tích chập đồ thị \cite{kipf2017gcn}, vào bài toán theo dõi tri
+thức. Sơ đồ khái niệm được biểu diễn thành một đồ thị có hướng $G = (V, E)$ với
+$|V| = C$, và mô hình duy trì một trạng thái tri thức \textbf{riêng cho từng khái niệm},
+ký hiệu $h_t^{(i)}$ cho khái niệm $i$. Khi người học tương tác với khái niệm $i$ tại
+bước $t$, mô hình thực hiện ba bước (Hình~\ref{fig:kien-truc-gkt}):
+
+\begin{enumerate}
+  \item \textbf{Aggregate:} gom biểu diễn tương tác cùng trạng thái hiện tại của khái
+        niệm $i$ và của các khái niệm láng giềng với nó.
+  \item \textbf{Update:} lan truyền thông điệp trên đồ thị rồi cập nhật trạng thái
+        bằng một đơn vị hồi quy có cổng:
+        \begin{equation}
+          h_t^{(j)} = \mathrm{GRU}\!\left(m_t^{(j)},\, h_{t-1}^{(j)}\right),
+          \qquad
+          m_t^{(j)} = \sum_{i \,:\, (i,j) \in E} A_{ij} \, f\!\left(h_{t-1}^{(i)}, x_t\right).
+        \end{equation}
+        Chỉ khái niệm vừa được tương tác cùng các láng giềng của nó được cập nhật.
+  \item \textbf{Predict:} sinh xác suất trả lời đúng từ trạng thái của khái niệm được
+        hỏi.
+\end{enumerate}
+
+Ưu điểm của GKT là khai thác được quan hệ tiền đề và quan hệ phụ thuộc giữa các kỹ
+năng, đồng thời trạng thái theo từng khái niệm mang lại tính giải thích tốt hơn DKT.
+Mô hình có hai hạn chế mang tính quyết định:
+
+\begin{itemize}
+  \item \textbf{Phụ thuộc vào chất lượng đồ thị.} Ma trận $A$ là đầu vào chứ không
+        phải tham số học được. Nếu $A$ sai hoặc quá thưa thì cơ chế truyền thông điệp
+        không có gì để khai thác. Một trường hợp biên đáng chú ý là ở khái niệm
+        \emph{không có cạnh đi ra}, tổng $m_t^{(j)}$ trở nên rỗng và GKT
+        \textbf{thoái hoá đúng về DKT theo từng khái niệm}.
+  \item \textbf{Chi phí bộ nhớ và thời gian.} Mô hình duy trì trạng thái có kích thước
+        $(\text{batch} \times C \times d)$ tại \emph{mỗi} bước và phải giữ toàn bộ
+        trạng thái đó để lan truyền ngược, nghĩa là bộ nhớ tỷ lệ $O(C)$ theo số khái
+        niệm và $O(L)$ theo độ dài chuỗi; đồng thời vòng lặp theo bước thời gian không
+        song song hoá được. Đây là điểm yếu được đo trực tiếp ở Mục~\ref{sec:chi-phi}
+        và là nguyên nhân buộc phải cắt giảm phạm vi thực nghiệm của GKT.
+\end{itemize}
+
+Vì $A$ là đầu vào, \emph{cách xây đồ thị} trở thành một biến thiết kế. Bốn phương án
+được dựng trong nghiên cứu này, gồm \emph{dense}, \emph{transition},
+\emph{prerequisite} và \emph{prerequisite\_annotated}, được mô tả ở
+Mục~\ref{sec:do-thi} và chính là nội dung của RQ2.
+
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[length=2mm]},
+      font=\small,
+      cpt/.style   = {circle, draw, minimum size=8.5mm, inner sep=0pt, font=\scriptsize},
+      act/.style   = {cpt, fill=orange!30, very thick},
+      nb/.style    = {cpt, fill=blue!14},
+      iso/.style   = {cpt, fill=black!4, dashed},
+      stage/.style = {draw, rounded corners=2pt, align=left, font=\scriptsize,
+                      text width=46mm, inner sep=2mm, fill=black!4},
+      note/.style  = {font=\scriptsize, align=center, text=black!65},
+    ]
+    % ---- panel trái: đồ thị khái niệm ------------------------------------
+    \node[nb]  (c1) at (0.0, 2.7) {$c_1$};
+    \node[act] (c2) at (2.0, 1.5) {$c_2$};
+    \node[nb]  (c3) at (3.9, 2.6) {$c_3$};
+    \node[cpt] (c4) at (4.1, 0.4) {$c_4$};
+    \node[iso] (c5) at (0.0, 0.3) {$c_5$};
+
+    \draw[->, very thick, orange!75!black] (c2) -- (c1);
+    \draw[->, very thick, orange!75!black] (c2) -- (c3);
+    \draw[->] (c4) -- (c3);
+    \draw[->] (c1) -- (c3);
+
+    \node[note] at (1.6, 3.5) {đồ thị khái niệm $G=(V,E)$, $|V| = C$};
+    \node[note, text width=24mm] at (2.05, 0.45) {khái niệm vừa\\ được trả lời};
+    \draw[->, black!55] (2.05, 0.9) -- (c2.south);
+    \node[note, text width=30mm] at (0.0, -0.85)
+      {$c_5$: nút cô lập, GKT thoái hoá về DKT theo từng khái niệm};
+
+    % ---- panel phải: ba bước --------------------------------------------
+    \node[stage] (agg) at (9.4, 3.3)
+      {\textbf{1. Aggregate}\\ gom $h^{(i)}_{t-1}$ của khái niệm $i$ vừa trả lời với
+       nhúng tương tác $x_t$};
+    \node[stage] (upd) at (9.4, 1.5)
+      {\textbf{2. Update:} truyền thông điệp rồi cập nhật bằng GRU dùng chung:\\
+       $m^{(j)}_t=\sum_{i:(i,j)\in E} A_{ij} f(h^{(i)}_{t-1},x_t)$};
+    \node[stage] (prd) at (9.4, -0.4)
+      {\textbf{3. Predict}\\ đọc trạng thái của khái niệm $c_{t+1}$ $\rightarrow$
+       $\hat y_{t+1}$};
+
+    \draw[->, thick] (agg) -- (upd);
+    \draw[->, thick] (upd) -- (prd);
+    \draw[->, orange!75!black, very thick] (c3.east) to[out=25, in=180] (agg.west);
+  \end{tikzpicture}
+  \caption[Kiến trúc GKT]{Kiến trúc GKT \cite{nakagawa2019gkt}. Khác với DKT, mô hình
+  duy trì \emph{một trạng thái riêng cho mỗi khái niệm}; tại mỗi bước thời gian, chỉ
+  khái niệm vừa được trả lời và các láng giềng của nó trên đồ thị được cập nhật (đường
+  đậm). Ma trận kề $A$ là \emph{đầu vào} chứ không phải tham số học được, và đó là lý do
+  cách xây đồ thị trở thành một biến thiết kế (RQ2), cũng là lý do một khái niệm không
+  có cạnh đi ra khiến mô hình thoái hoá về DKT.}
+  \label{fig:kien-truc-gkt}
+\end{figure}
 
 \section{Attentive Knowledge Tracing (AKT, 2020)}
 \label{sec:akt}
-% TODO: Ba thành phần:
-%   (1) Nhúng Rasch:  q~ = c_q + mu_q * d_c  (khái niệm + độ khó biến thiên).
-%   (2) Monotonic attention với suy giảm theo khoảng cách theo ngữ cảnh:
-%       alpha ~ exp(-theta * d(t, tau)),  theta > 0 học được.
-%   (3) Knowledge retriever với causal mask (không nhìn về tương lai).
-% Ưu điểm: giảm nhẹ trọng số tương tác nhiễu trong quá khứ; tăng tính giải thích.
+
+AKT \cite{ghosh2020akt} loại bỏ hoàn toàn cấu trúc hồi quy và thay bằng cơ chế chú ý
+theo kiểu Transformer \cite{vaswani2017attention}, nhưng có sửa lại trọng số chú ý cho
+phù hợp với bài toán theo dõi tri thức. Mô hình gồm ba thành phần
+(Hình~\ref{fig:kien-truc-akt}):
+
+\paragraph{(1) Nhúng Rasch.} Các câu hỏi không được nhúng một cách độc lập. Thay vào
+đó, câu hỏi $q$ thuộc khái niệm $c$ được biểu diễn bằng nhúng của khái niệm cộng thêm
+một lượng lệch tỷ lệ với độ khó riêng của câu hỏi:
+\begin{equation}
+  \tilde{\mathbf{q}} \;=\; \mathbf{c}_q \;+\; \mu_q \, \mathbf{d}_c,
+  \label{eq:rasch-emb}
+\end{equation}
+trong đó $\mathbf{c}_q$ là nhúng khái niệm, $\mathbf{d}_c$ là vector biến thiên của khái
+niệm đó và $\mu_q \in \mathbb{R}$ là tham số độ khó vô hướng riêng của câu hỏi $q$. Đây
+chính là công thức~\eqref{eq:rasch} được chuyển sang dạng nhúng: các câu hỏi thuộc cùng
+một khái niệm chia sẻ phần lớn biểu diễn nhưng lệch nhau theo độ khó.
+
+\paragraph{(2) Chú ý đơn điệu có suy giảm theo khoảng cách.} Trọng số chú ý không chỉ
+phụ thuộc vào độ tương đồng giữa truy vấn và khoá mà còn được nhân với một hệ số suy
+giảm theo khoảng cách thời gian:
+\begin{equation}
+  \alpha_{t,\tau} \;\propto\; \exp\!\left(
+    \frac{\mathbf{q}_t^{\top} \mathbf{k}_\tau}{\sqrt{d}} \;-\; \theta \, d(t, \tau)
+  \right), \qquad \theta > 0 \text{ học được},
+  \label{eq:akt-attn}
+\end{equation}
+trong đó $d(t,\tau)$ là khoảng cách \emph{nhận biết ngữ cảnh}, tức không phải hiệu vị
+trí thô $|t - \tau|$ mà là hiệu vị trí đã được hiệu chỉnh theo phân bố trọng số chú ý
+giữa hai bước,
+\begin{equation}
+  d(t, \tau) \;=\; |t - \tau| \cdot \!\!\sum_{t' > \tau}\!\! \gamma_{t, t'}.
+  \label{eq:akt-dist}
+\end{equation}
+Ý tưởng của công thức này là hai tương tác cách nhau $50$ bước nhưng thuộc cùng một
+khái niệm cần được coi là ``gần'' hơn so với hai tương tác cũng cách nhau $50$ bước
+nhưng thuộc các khái niệm không liên quan.
+
+Việc tách công thức~\eqref{eq:akt-attn} khỏi công thức~\eqref{eq:akt-dist} tạo ra một
+thang \emph{ba bậc} thay vì một công tắc bật và tắt, và đó chính là điều RQ3 khai thác
+(Mục~\ref{sec:rq3}): (i) chú ý thông thường, không có suy giảm; (ii) suy giảm theo
+khoảng cách vị trí thô; (iii) suy giảm theo khoảng cách nhận biết ngữ cảnh đúng như bài
+báo gốc. Bậc (ii) là bậc mà bài báo gốc \emph{không} báo cáo.
+
+\paragraph{(3) Knowledge retriever với mặt nạ nhân quả.} Bộ truy hồi tri thức chỉ được
+phép nhìn các bước $\tau \le t$, và mặt nạ nhân quả bảo đảm không xảy ra rò rỉ thông
+tin từ tương lai. Đây là chi tiết cài đặt bắt buộc chứ không phải một tuỳ chọn.
+
+Ưu điểm của AKT gồm việc giữ lại toàn bộ quá khứ thay vì nén vào một trạng thái, giảm
+nhẹ trọng số của những tương tác ở xa hoặc không liên quan, đồng thời trọng số chú ý
+mang lại một mức giải thích nhất định. Hạn chế của mô hình là bộ nhớ dành cho cơ chế chú
+ý tỷ lệ $O(L^2)$ theo độ dài chuỗi, và số lượng tham số lớn hơn hai mô hình còn lại
+khoảng một bậc độ lớn (Mục~\ref{sec:chi-phi}).
+
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[length=2mm]},
+      font=\small,
+      blk/.style  = {draw, rounded corners=2pt, align=center, font=\scriptsize,
+                     text width=34mm, minimum height=9mm, inner sep=1.5mm},
+      emb/.style  = {blk, fill=black!5},
+      enc/.style  = {blk, fill=blue!10},
+      ret/.style  = {blk, fill=orange!18},
+      res/.style  = {blk, fill=green!12, text width=26mm},
+      note/.style = {font=\scriptsize, align=left, text=black!65, text width=42mm},
+    ]
+    % --- nhánh trái: câu hỏi ---------------------------------------------
+    \node[emb] (qe) at (0,0)   {\textbf{Nhúng Rasch câu hỏi}\\
+                                $\tilde{\mathbf q}_t=\mathbf c_{q_t}+\mu_{q_t}\mathbf d_{c_t}$};
+    \node[enc] (qenc) at (0,1.8) {\textbf{Question encoder}\\ self-attention, $\tau \le t$};
+    % --- nhánh phải: tương tác -------------------------------------------
+    \node[emb] (ye) at (5.2,0)  {\textbf{Nhúng Rasch tương tác}\\
+                                 $\tilde{\mathbf y}_t$ mang cả $c_t$, $a_t$ và $\mu_{q_t}$};
+    \node[enc] (yenc) at (5.2,1.8) {\textbf{Knowledge encoder}\\ self-attention, $\tau \le t$};
+    % --- retriever --------------------------------------------------------
+    \node[ret] (kr) at (2.6,3.8) {\textbf{Knowledge retriever}\\
+                                  truy vấn $\hat{\mathbf x}_t$, khoá $\hat{\mathbf x}_\tau$,
+                                  giá trị $\hat{\mathbf y}_\tau$, \textbf{$\tau < t$ nghiêm ngặt}};
+    \node[res] (pred) at (2.6,5.6) {$\hat y_{t+1}=\sigma\!\big(\mathrm{FFN}[\,\mathbf h_t,\hat{\mathbf x}_t\,]\big)$};
+
+    \draw[->] (qe) -- (qenc);
+    \draw[->] (ye) -- (yenc);
+    \draw[->] (qenc.north) to[out=90, in=200] (kr.west);
+    \draw[->] (yenc.north) to[out=90, in=340] (kr.east);
+    \draw[->] (kr) -- node[right, font=\scriptsize] {$\mathbf h_t$} (pred);
+
+    % --- chú thích suy giảm ----------------------------------------------
+    \node[note, right=6mm of kr, text width=44mm, anchor=west] at (6.2,3.8)
+      {Mọi khối chú ý dùng trọng số \emph{đơn điệu}:\\[2pt]
+       $\alpha_{t,\tau}\propto\exp\!\big(\tfrac{\mathbf q_t^\top\mathbf k_\tau}{\sqrt d}-\theta\,d(t,\tau)\big)$,
+       $\theta=\mathrm{softplus}(\cdot)>0$;\\[2pt]
+       $d(t,\tau)$ là khoảng cách \emph{nhận biết ngữ cảnh}, biến ablation của RQ3.};
+  \end{tikzpicture}
+  \caption[Kiến trúc AKT]{Kiến trúc AKT \cite{ghosh2020akt}. Mô hình không còn trạng
+  thái hồi quy: toàn bộ quá khứ được giữ lại và được lọc bằng cơ chế chú ý đơn điệu. Ba
+  thành phần tách bạch gồm nhúng Rasch (nhánh dưới), hai bộ mã hoá tự chú ý, và bộ truy
+  hồi tri thức với mặt nạ \emph{nghiêm ngặt} $\tau<t$ để không nhìn thấy chính đáp án
+  đang được dự đoán.}
+  \label{fig:kien-truc-akt}
+\end{figure}
 
 \section{So sánh lý thuyết ba mô hình}
 \label{sec:so-sanh-ly-thuyet}
-% TODO: Bảng so sánh: biểu diễn trạng thái tri thức, giả định về quan hệ khái niệm,
-% khả năng xử lý chuỗi dài, độ phức tạp thời gian/không gian, tính giải thích.
-% \input{tables/theoretical_comparison}   % sinh ở Giai đoạn 3-4
+
+\begin{table}[htbp]
+  \centering
+  \caption{So sánh lý thuyết ba mô hình. Cột ``độ phức tạp'' là bậc tăng theo độ dài
+  chuỗi $L$, số khái niệm $C$ và số chiều ẩn $d$; các con số đo được trên phần cứng
+  thực tế nằm ở Bảng~\ref{tab:cost}.}
+  \label{tab:so-sanh-ly-thuyet}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    & \textbf{DKT} (2015) & \textbf{GKT} (2019) & \textbf{AKT} (2020) \\
+    \midrule
+    Kiến trúc lõi & LSTM & GNN + GRU & Chú ý nhiều đầu \\
+    \addlinespace
+    Biểu diễn trạng thái tri thức
+      & Một vector $h_t$ cho cả người học
+      & Một vector cho \emph{mỗi} khái niệm, $h_t^{(i)}$
+      & Không có trạng thái tường minh; truy hồi từ toàn bộ quá khứ \\
+    \addlinespace
+    Giả định về quan hệ khái niệm
+      & Ngầm định, học từ dữ liệu qua trạng thái chung
+      & \emph{Tường minh}, cho trước bằng đồ thị $A$
+      & Ngầm định, học qua trọng số chú ý \\
+    \addlinespace
+    Độ khó từng câu hỏi
+      & Không mô hình hoá
+      & Không mô hình hoá
+      & Có: nhúng Rasch, công thức~\eqref{eq:rasch-emb} \\
+    \addlinespace
+    Xử lý chuỗi dài
+      & Kém: nén vào trạng thái cố định
+      & Kém: cũng hồi quy theo bước
+      & Tốt: truy cập trực tiếp mọi bước, có suy giảm theo khoảng cách \\
+    \addlinespace
+    Độ phức tạp thời gian
+      & $O(L d^2)$, tuần tự theo $L$
+      & $O(L \, |E| \, d)$, tuần tự theo $L$
+      & $O(L^2 d)$, song song theo $L$ \\
+    \addlinespace
+    Bộ nhớ huấn luyện
+      & $O(L d)$
+      & $O(L \, C \, d)$
+      & $O(L^2 + L d)$ \\
+    \addlinespace
+    Tính giải thích
+      & Thấp
+      & Trung bình: trạng thái theo khái niệm, đồ thị đọc được
+      & Trung bình: trọng số chú ý và tham số độ khó \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Bảng~\ref{tab:so-sanh-ly-thuyet} nêu một điểm cần lưu ý khi đọc
+Chương~\ref{ch:thuc-nghiem}: \textbf{bậc độ phức tạp không quyết định thời gian chạy
+thực tế}. Mô hình AKT có bậc $O(L^2)$, xấu hơn cả hai mô hình còn lại theo $L$, nhưng
+lại song song hoá được theo chiều chuỗi; còn GKT tuy có bậc thấp hơn nhưng buộc phải
+chạy $L$ bước một cách tuần tự. Kết quả đo được cho thấy AKT nhanh hơn GKT khoảng một
+bậc độ lớn (Mục~\ref{sec:chi-phi}), ngược với thứ tự mà cột ``độ phức tạp thời gian''
+gợi ra.
 
 \section{Tổng quan các nghiên cứu liên quan}
 \label{sec:tong-quan}
 
 \subsection{Các mô hình KT dựa trên học sâu khác}
-% TODO: DKVMN, SAKT, SAINT, LPKT, simpleKT, DTransformer...
+
+Giữa và sau ba cột mốc được so sánh ở đây còn tồn tại một dòng công trình đông đảo, có
+thể phân nhóm theo ý tưởng chính như sau:
+
+\begin{itemize}
+  \item \textbf{Bộ nhớ ngoài.} DKVMN \cite{zhang2017dkvmn} thay trạng thái đơn của
+        DKT bằng một cặp ma trận khoá và giá trị, qua đó đạt được biểu diễn theo từng
+        khái niệm mà không cần đồ thị cho trước, tức một hướng giải quyết khác với GKT
+        cho cùng một vấn đề.
+  \item \textbf{Chú ý.} SAKT \cite{pandey2019sakt} là mô hình theo dõi tri thức đầu
+        tiên dùng cơ chế self-attention; SAINT \cite{choi2020saint} mở rộng thành kiến
+        trúc encoder và decoder nhiều tầng. AKT thuộc dòng này và bổ sung thêm cơ chế
+        suy giảm theo khoảng cách cùng nhúng Rasch.
+  \item \textbf{Mô hình hoá quá trình học một cách tường minh.} LPKT
+        \cite{shen2021lpkt} đưa khoảng thời gian giữa các lần luyện tập cùng thời lượng
+        làm bài vào mô hình, tức mô hình hoá \emph{sự quên} bằng thời gian thực thay vì
+        bằng khoảng cách theo bước.
+  \item \textbf{Đơn giản hoá.} simpleKT \cite{liu2023simplekt} cho thấy một kiến trúc
+        chú ý tối giản vẫn đạt kết quả cạnh tranh với các mô hình phức tạp hơn, và đây
+        là một cảnh báo liên quan trực tiếp tới kết quả âm của RQ3 trong nghiên cứu
+        này.
+  \item \textbf{Mô hình hoá sự quên.} \cite{nagatani2019forgetting} bổ sung vào DKT
+        ba đặc trưng về sự quên, gồm khoảng thời gian tính từ lần luyện tập trước, số
+        lần đã luyện tập khái niệm đó và khoảng cách theo bước. Đây là tiền thân trực
+        tiếp của số hạng suy giảm theo khoảng cách trong AKT, và cũng là lý do RQ3 tách
+        ``suy giảm theo vị trí thô'' thành một bậc riêng.
+  \item \textbf{Quan hệ giữa các câu hỏi.} RKT \cite{pandey2020rkt} đưa quan hệ giữa
+        các cặp câu hỏi, được ước lượng từ dữ liệu và từ khoảng thời gian, vào trọng số
+        chú ý; GIKT \cite{yang2021gikt} dùng tích chập đồ thị trên đồ thị hai phía giữa
+        câu hỏi và kỹ năng. Hai công trình này nằm ở phần giao giữa hướng đồ thị (GKT)
+        và hướng chú ý (AKT), nghĩa là chúng chiếm đúng khoảng trống mà nghiên cứu này
+        \emph{đo} chứ không \emph{lấp}.
+  \item \textbf{Mô hình hoá ở mức câu hỏi.} qDKT \cite{sonkar2020qdkt} dự đoán ở mức
+        câu hỏi thay vì mức khái niệm và cho thấy chỉ riêng thay đổi đó đã đủ để vượt
+        DKT. Đây là một kết quả song song với đóng góp của nhúng Rasch trong AKT, và
+        được kiểm chứng lại ở RQ3 (Mục~\ref{sec:rq3}).
+  \item \textbf{Học biểu diễn.} CL4KT \cite{lee2022cl4kt} dùng học đối sánh để giảm
+        mức phụ thuộc vào lượng dữ liệu gán nhãn. Đây là hướng đáng chú ý bởi
+        Mục~\ref{sec:rq1} cho thấy chất lượng của cả ba mô hình phụ thuộc mạnh vào
+        lượng lịch sử khả dụng.
+\end{itemize}
+
+Các dòng nghiên cứu nêu trên nằm ngoài phạm vi so sánh của đề tài
+(Mục~\ref{sec:pham-vi-nghien-cuu}), bởi mục tiêu ở đây là so sánh \emph{ba thế hệ kiến
+trúc đại diện} chứ không phải liệt kê toàn bộ họ mô hình.
 
 \subsection{Các nghiên cứu benchmark và vấn đề tái lập}
-% TODO: pyKT (Liu et al., 2022) - chỉ ra rò rỉ dữ liệu và kết quả không tái lập được
-% trong nhiều công bố trước đó; giao thức đánh giá chuẩn.
+
+Công trình có ảnh hưởng lớn nhất tới thiết kế của đề tài này là pyKT
+\cite{liu2022pykt}. Khi khảo sát lại các công bố về theo dõi tri thức trước đó, nhóm tác
+giả chỉ ra ba vấn đề mang tính hệ thống: (i) nhiều nghiên cứu chia dữ liệu \emph{theo
+tương tác} thay vì \emph{theo người học}, khiến cùng một người học xuất hiện ở cả tập
+huấn luyện và tập kiểm tra, và đây là một dạng rò rỉ dữ liệu; (ii) quy trình tiền xử lý
+không thống nhất, đặc biệt ở cách xử lý câu hỏi thuộc nhiều kỹ năng, khiến các con số
+không còn so sánh được với nhau; (iii) phần lớn kết quả công bố không tái lập được từ mã
+nguồn đi kèm.
+
+Một hướng bổ trợ khác là mở rộng quy mô dữ liệu: EdNet \cite{choi2020ednet} công bố
+$131$ triệu tương tác có cấu trúc phân cấp, cho phép kiểm chứng các kết luận về theo dõi
+tri thức ở quy mô lớn hơn mọi bộ dữ liệu được dùng ở đây. Đề tài này không sử dụng EdNet
+vì ràng buộc phần cứng ($4$~GB VRAM, Mục~\ref{sec:moi-truong}), cũng chính là ràng buộc
+đã buộc phải lấy mẫu con của Junyi Academy.
+
+Ba kết luận đó dẫn trực tiếp tới ba quyết định thiết kế của đề tài: chia tập
+\emph{theo người học} và không bao giờ chia theo tương tác (Mục~\ref{sec:chia-tap}); sử
+dụng một đường ống tiền xử lý duy nhất cho cả bốn bộ dữ liệu
+(Mục~\ref{sec:tien-xu-ly}); và áp dụng nguyên tắc mọi số liệu trong báo cáo đều được
+sinh tự động từ tệp kết quả chứ không gõ bằng tay
+(Mục~\ref{sec:pham-vi-ma-tran}).
 
 \section{Khoảng trống nghiên cứu}
 \label{sec:khoang-trong}
-% TODO: Thiếu so sánh có kiểm soát ba thế hệ đại diện (RNN / GNN / Attention)
-% trên CÙNG pipeline, CÙNG phần chia dữ liệu, có phân tích cả chi phí tính toán
-% và ba biến thiên (độ dài chuỗi, mật độ đồ thị, cơ chế chú ý).
+
+Từ phần tổng quan nêu trên, khoảng trống nghiên cứu mà đề tài nhắm tới gồm bốn phần:
+
+\begin{enumerate}
+  \item \textbf{Thiếu một so sánh có kiểm soát giữa ba thế hệ đại diện} là hồi quy,
+        đồ thị và chú ý, trên \emph{cùng} một đường ống, \emph{cùng} một phép chia dữ
+        liệu và \emph{cùng} một cấu hình phần cứng. Việc so sánh chéo giữa các bài báo
+        khiến khác biệt về giao thức lẫn vào khác biệt về kiến trúc.
+  \item \textbf{Chi phí tính toán thường chỉ được báo cáo bằng một trục duy nhất}, hầu
+        hết là số lượng tham số. Nghiên cứu này đo cả ba trục và cho thấy chúng cho ra
+        những thứ tự xếp hạng khác nhau.
+  \item \textbf{Đóng góp của đồ thị khái niệm trong GKT chưa được cô lập.} Các công bố
+        thường chỉ báo cáo GKT với một cách xây đồ thị, nên không tách được phần đóng
+        góp của \emph{cơ chế truyền thông điệp} khỏi phần đóng góp của \emph{quan hệ
+        cụ thể} được mã hoá.
+  \item \textbf{Ablation của AKT thường chỉ ở dạng bật và tắt.} Việc gộp ``không suy
+        giảm theo khoảng cách'' với ``suy giảm theo vị trí thô'' vào cùng một biến thể
+        làm mất khả năng phân biệt hai câu hỏi khác nhau, và do đó không phát hiện được
+        rằng phần đắt hơn trong hai phần có thể là phần không cần thiết.
+\end{enumerate}

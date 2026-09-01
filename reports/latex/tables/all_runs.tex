@@ -1,0 +1,85 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begingroup\footnotesize
+\begin{longtable}{lllccccc}
+  \caption{Kết quả từng seed, trung bình qua các fold của seed đó. Cột ``fold'' cho biết seed đó chạy bao nhiêu fold, nên một ô bị cắt giảm hiện ra ở đây dưới dạng số fold nhỏ hơn $5$.}\\
+  \label{tab:ket-qua-seed} \\
+  \toprule
+  Mô hình & Bộ dữ liệu & Biến thể & Seed & Fold & AUC & ACC & RMSE \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Mô hình & Bộ dữ liệu & Biến thể & Seed & Fold & AUC & ACC & RMSE \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+    DKT & ASSISTments2009 & \code{---} & 42 & 5 & 0,8204 & 0,7726 & 0,3920 \\
+    DKT & ASSISTments2009 & \code{---} & 1337 & 5 & 0,8201 & 0,7727 & 0,3920 \\
+    DKT & ASSISTments2009 & \code{---} & 2024 & 5 & 0,8195 & 0,7720 & 0,3925 \\
+    DKT & ASSISTments2009 & \code{len100} & 42 & 3 & 0,8153 & 0,7663 & 0,3964 \\
+    DKT & ASSISTments2009 & \code{len50} & 42 & 3 & 0,8147 & 0,7647 & 0,3988 \\
+    DKT & ASSISTments2017 & \code{---} & 42 & 5 & 0,7215 & 0,6884 & 0,4479 \\
+    DKT & ASSISTments2017 & \code{---} & 1337 & 5 & 0,7213 & 0,6879 & 0,4479 \\
+    DKT & ASSISTments2017 & \code{---} & 2024 & 5 & 0,7214 & 0,6882 & 0,4479 \\
+    DKT & Junyi Academy & \code{---} & 42 & 5 & 0,7912 & 0,8501 & 0,3355 \\
+    DKT & Junyi Academy & \code{---} & 1337 & 5 & 0,7913 & 0,8498 & 0,3356 \\
+    DKT & Junyi Academy & \code{---} & 2024 & 5 & 0,7912 & 0,8500 & 0,3355 \\
+    DKT & Junyi Academy & \code{len100} & 42 & 3 & 0,7886 & 0,8503 & 0,3354 \\
+    DKT & Junyi Academy & \code{len50} & 42 & 3 & 0,7906 & 0,8455 & 0,3391 \\
+    DKT & Statics2011 & \code{---} & 42 & 5 & 0,7578 & 0,7669 & 0,3986 \\
+    DKT & Statics2011 & \code{---} & 1337 & 5 & 0,7591 & 0,7682 & 0,3980 \\
+    DKT & Statics2011 & \code{---} & 2024 & 5 & 0,7576 & 0,7670 & 0,3985 \\
+    DKT & Statics2011 & \code{len100} & 42 & 3 & 0,7622 & 0,7691 & 0,3947 \\
+    DKT & Statics2011 & \code{len50} & 42 & 3 & 0,7522 & 0,7761 & 0,3918 \\
+    GKT & ASSISTments2009 & \code{---} & 42 & 3 & 0,8257 & 0,7767 & 0,3892 \\
+    GKT & ASSISTments2009 & \code{dense} & 42 & 3 & 0,8273 & 0,7771 & 0,3884 \\
+    GKT & ASSISTments2017 & \code{---} & 42 & 3 & 0,7391 & 0,6983 & 0,4414 \\
+    GKT & Statics2011 & \code{---} & 42 & 3 & 0,7653 & 0,7695 & 0,3961 \\
+    GKT & Statics2011 & \code{dense} & 42 & 3 & 0,7669 & 0,7692 & 0,3956 \\
+    AKT & ASSISTments2009 & \code{---} & 42 & 5 & 0,8217 & 0,7722 & 0,3952 \\
+    AKT & ASSISTments2009 & \code{---} & 1337 & 5 & 0,8226 & 0,7714 & 0,3946 \\
+    AKT & ASSISTments2009 & \code{---} & 2024 & 5 & 0,8241 & 0,7717 & 0,3949 \\
+    AKT & ASSISTments2009 & \code{len100} & 42 & 3 & 0,8085 & 0,7654 & 0,4007 \\
+    AKT & ASSISTments2009 & \code{len50} & 42 & 3 & 0,8030 & 0,7581 & 0,4064 \\
+    AKT & ASSISTments2009 & \code{no\_rasch} & 42 & 5 & 0,8168 & 0,7707 & 0,3946 \\
+    AKT & ASSISTments2009 & \code{no\_rasch} & 1337 & 5 & 0,8156 & 0,7694 & 0,3951 \\
+    AKT & ASSISTments2009 & \code{no\_rasch} & 2024 & 5 & 0,8170 & 0,7705 & 0,3940 \\
+    AKT & ASSISTments2009 & \code{plain\_attention} & 42 & 5 & 0,7944 & 0,7554 & 0,4094 \\
+    AKT & ASSISTments2009 & \code{plain\_attention} & 1337 & 5 & 0,7938 & 0,7543 & 0,4091 \\
+    AKT & ASSISTments2009 & \code{plain\_attention} & 2024 & 5 & 0,7951 & 0,7550 & 0,4082 \\
+    AKT & ASSISTments2009 & \code{positional\_decay} & 42 & 5 & 0,8234 & 0,7722 & 0,3935 \\
+    AKT & ASSISTments2009 & \code{positional\_decay} & 1337 & 5 & 0,8242 & 0,7718 & 0,3947 \\
+    AKT & ASSISTments2009 & \code{positional\_decay} & 2024 & 5 & 0,8246 & 0,7729 & 0,3934 \\
+    AKT & ASSISTments2017 & \code{---} & 42 & 5 & 0,7417 & 0,7017 & 0,4411 \\
+    AKT & ASSISTments2017 & \code{---} & 1337 & 5 & 0,7405 & 0,7020 & 0,4407 \\
+    AKT & ASSISTments2017 & \code{---} & 2024 & 5 & 0,7417 & 0,7020 & 0,4407 \\
+    AKT & ASSISTments2017 & \code{no\_rasch} & 42 & 5 & 0,6905 & 0,6773 & 0,4569 \\
+    AKT & ASSISTments2017 & \code{no\_rasch} & 1337 & 5 & 0,6920 & 0,6792 & 0,4559 \\
+    AKT & ASSISTments2017 & \code{no\_rasch} & 2024 & 5 & 0,6923 & 0,6789 & 0,4562 \\
+    AKT & ASSISTments2017 & \code{plain\_attention} & 42 & 5 & 0,7176 & 0,6905 & 0,4500 \\
+    AKT & ASSISTments2017 & \code{plain\_attention} & 1337 & 5 & 0,7158 & 0,6908 & 0,4498 \\
+    AKT & ASSISTments2017 & \code{plain\_attention} & 2024 & 5 & 0,7179 & 0,6907 & 0,4495 \\
+    AKT & ASSISTments2017 & \code{positional\_decay} & 42 & 5 & 0,7549 & 0,7069 & 0,4372 \\
+    AKT & ASSISTments2017 & \code{positional\_decay} & 1337 & 5 & 0,7570 & 0,7089 & 0,4361 \\
+    AKT & ASSISTments2017 & \code{positional\_decay} & 2024 & 5 & 0,7579 & 0,7093 & 0,4357 \\
+    AKT & Junyi Academy & \code{---} & 42 & 5 & 0,8060 & 0,8545 & 0,3301 \\
+    AKT & Junyi Academy & \code{---} & 1337 & 5 & 0,8058 & 0,8547 & 0,3298 \\
+    AKT & Junyi Academy & \code{---} & 2024 & 5 & 0,8056 & 0,8545 & 0,3301 \\
+    AKT & Junyi Academy & \code{len100} & 42 & 3 & 0,8045 & 0,8556 & 0,3295 \\
+    AKT & Junyi Academy & \code{len50} & 42 & 3 & 0,8042 & 0,8508 & 0,3334 \\
+    AKT & Statics2011 & \code{---} & 42 & 5 & 0,8025 & 0,7838 & 0,3858 \\
+    AKT & Statics2011 & \code{---} & 1337 & 5 & 0,8028 & 0,7862 & 0,3849 \\
+    AKT & Statics2011 & \code{---} & 2024 & 5 & 0,8056 & 0,7887 & 0,3825 \\
+    AKT & Statics2011 & \code{len100} & 42 & 3 & 0,7937 & 0,7835 & 0,3890 \\
+    AKT & Statics2011 & \code{len50} & 42 & 3 & 0,7692 & 0,7789 & 0,3932 \\
+    AKT & Statics2011 & \code{no\_rasch} & 42 & 5 & 0,7510 & 0,7618 & 0,4014 \\
+    AKT & Statics2011 & \code{no\_rasch} & 1337 & 5 & 0,7496 & 0,7615 & 0,4017 \\
+    AKT & Statics2011 & \code{no\_rasch} & 2024 & 5 & 0,7504 & 0,7618 & 0,4018 \\
+    AKT & Statics2011 & \code{plain\_attention} & 42 & 5 & 0,7913 & 0,7806 & 0,3905 \\
+    AKT & Statics2011 & \code{plain\_attention} & 1337 & 5 & 0,7903 & 0,7831 & 0,3897 \\
+    AKT & Statics2011 & \code{plain\_attention} & 2024 & 5 & 0,7925 & 0,7818 & 0,3897 \\
+    AKT & Statics2011 & \code{positional\_decay} & 42 & 5 & 0,7981 & 0,7846 & 0,3862 \\
+    AKT & Statics2011 & \code{positional\_decay} & 1337 & 5 & 0,8007 & 0,7842 & 0,3854 \\
+    AKT & Statics2011 & \code{positional\_decay} & 2024 & 5 & 0,8068 & 0,7894 & 0,3817 \\
+\end{longtable}
+\endgroup

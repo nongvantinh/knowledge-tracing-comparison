@@ -612,11 +612,48 @@ mới kết luận được.
 
 | # | Công việc | Ghi chú |
 |:-:|-----------|---------|
-| 3.1.1 | Tìm siêu tham số trên tập validation cho từng cặp (mô hình, dữ liệu) | Grid/random search: learning rate, kích thước ẩn, dropout, số lớp/số đầu attention |
-| 3.1.2 | Chạy **ma trận chính 3 × 4 = 12 cấu hình**, mỗi cấu hình **3 seed** → 36 lượt huấn luyện | `scripts/run_all_experiments.sh` |
-| 3.1.3 | Ghi nhận AUC, ACC, RMSE (trung bình ± độ lệch chuẩn) trên tập test | `experiments/results/main_results.csv` |
-| 3.1.4 | Đo song song: giây/epoch, peak GPU memory, số tham số | `src/evaluation/profiler.py` |
-| 3.1.5 | Kiểm định ý nghĩa thống kê khác biệt giữa các mô hình | Paired t-test hoặc Wilcoxon signed-rank trên các seed/fold |
+| 3.1.1 | ⏭️ **Bỏ qua có chủ ý.** Ngân sách GPU đã bị GKT chiếm hết (xem ghi chú ngân sách bên dưới); quét siêu tham số cho cả 12 cấu hình sẽ nhân chi phí lên nhiều lần. Dùng siêu tham số của bài báo gốc, đúng nguyên tắc *"ưu tiên đúng paper hơn tối ưu siêu tham số"* — và phải nêu rõ trong Chương 5 như một hạn chế |
+| 3.1.2 | 🔄 **Đang chạy.** `scripts/run_experiment_matrix.py` — không phải shell loop, vì ma trận này dài nhiều ngày và cần **resume được**: lần chạy nào đã có `metrics.json` thì bỏ qua. Ma trận thực tế **168 lượt**, không phải 36: 3 mô hình × 3 bộ × 3 seed × 5 fold, cộng Junyi (DKT/AKT đủ 3×5; GKT chỉ 1 seed × 3 fold) |
+| 3.1.3 | ✅ **Hạ tầng xong.** `scripts/aggregate_results.py` + `src/analysis/results.py` đọc thẳng `metrics.json` → `tables/main_results.tex`, `experiments/results/all_runs.csv`. Chạy được giữa chừng và tự đánh dấu ô chưa đủ số lần chạy |
+| 3.1.4 | ✅ **Xong.** Giây/epoch, đỉnh VRAM, số tham số lưu trong `profile` của từng `metrics.json`; `tables/cost_comparison.tex` tách **ba trục** riêng vì ba mô hình xếp hạng khác nhau trên ba trục đó |
+| 3.1.5 | ⬜ Chưa — cần ma trận chính xong trước |
+
+**Sửa một lỗi chặn trước khi chạy: `run_name` không chứa seed.** Trước Giai đoạn 3,
+thư mục kết quả tên là `<mô hình>_<bộ>_fold<k>`. Chạy `--seed 1337` sẽ **ghi đè lặng
+lẽ** kết quả seed 42, và bảng "trung bình ± độ lệch chuẩn" cuối cùng sẽ được tính từ
+một con số lặp lại ba lần. Đã đổi thành `<mô hình>_<bộ>[_<biến thể>]_seed<s>_fold<k>`
+và đổi tên 9 thư mục cũ theo đúng định danh của chúng (đều là seed 42, đã kiểm chứng
+từ `config.yaml` của từng thư mục, không phải đoán).
+
+**Ghi thêm `model.describe()` vào `metrics.json`.** `isolated_nodes` và
+`graph_density` trước đây chỉ nằm trong log. Yêu cầu đã chốt là **mọi bảng RQ2 phải in
+`isolated_nodes`**, nên con số đó phải nằm trong file kết quả — lấy từ đúng ma trận kề
+mà lần chạy đó đã dùng, chứ không phải tính lại từ config.
+
+**Ngân sách thực đo (RTX 3050 Ti 4 GB).** Đo trên các lượt đã xong, ngoại suy phần
+còn lại theo số batch mỗi epoch:
+
+| Mô hình | assist2009 | statics2011 | assist2017 | junyi |
+|---|---:|---:|---:|---:|
+| DKT | 0,41 phút/fold | 0,18 | ~0,5 | ~2,0 |
+| AKT | 7,74 | 2,0 | ~9,0 | ~38 |
+| **GKT** | **91** | **22,3** | **~106** | **~900 (15 giờ)** |
+
+| Phần | Số lượt | Ước tính |
+|---|---:|---:|
+| Ma trận chính — DKT + AKT (4 bộ) | 120 | **≈ 15 giờ** |
+| Ma trận chính — GKT (4 bộ) | 48 | **≈ 100 giờ** |
+| RQ1 (quét `max_seq_len`, không có GKT) | 36 | ≈ 1,5 giờ |
+| RQ2 (12 lượt GKT, riêng Junyi 6 lượt = 90 giờ) | 12 | **≈ 96 giờ** |
+| RQ3 (ablation AKT) | 135 | ≈ 14 giờ |
+| **Tổng** | **351** | **≈ 227 giờ ≈ 9,5 ngày GPU liên tục** |
+
+→ **Riêng GKT trên Junyi chiếm 135 giờ, tức 59% toàn bộ ngân sách.** Đây là con số
+phải chốt: hoặc chấp nhận ~9,5 ngày, hoặc giảm số lần lặp của riêng GKT. Phương án
+giảm ít làm hỏng lập luận nhất là **hạ GKT ở ma trận chính xuống 1 seed × 3 fold trên
+mọi bộ** (giống Junyi), vì vai trò của GKT trong đề tài là câu hỏi RQ2 về đồ thị chứ
+không phải câu hỏi về phương sai theo seed → GKT còn ≈ 30 giờ, tổng còn ≈ 157 giờ.
+Mọi ô bị giảm đều được đánh dấu `*` tự động trong bảng và giải thích ở chú thích bảng.
 
 ### Tuần 10 — Ba nghiên cứu biến thiên (ablation / sensitivity)
 
@@ -625,6 +662,33 @@ mới kết luận được.
 | **RQ1. Độ dài chuỗi làm bài ảnh hưởng thế nào?** | Huấn luyện/đánh giá với `max_seq_len ∈ {50, 100, 200, 500}`; phân tích AUC theo **vị trí bước thời gian**. **Cần `assist2017`** (chuỗi dài) cạnh `assist2009` (chuỗi ngắn). Nếu chỉ có 2009: RQ1 thu hẹp thành ablation `max_seq_len` trên một bộ. | DKT suy giảm rõ trên chuỗi dài; AKT giữ ổn định nhờ attention |
 | **RQ2. Mật độ đồ thị tri thức ảnh hưởng thế nào tới GKT?** | 4 loại đồ thị × tỉa cạnh: `dense` / `transition` trên cả 4 bộ, cộng `prerequisite` (bản đồ tri thức chuyên gia) và `prerequisite_annotated` (gán nhãn đám đông, trọng số liên tục) **chỉ trên Junyi**. Hai nguồn tiền đề khác nhau cả về độ phủ lẫn về hình dạng trọng số, nên tách được câu hỏi *"đồ thị chuyên gia có hơn đồ thị học từ dữ liệu không"* khỏi câu hỏi *"mật độ bao nhiêu là tối ưu"*. | Có điểm tối ưu trung gian; đồ thị quá dày làm nhiễu thông điệp |
 | **RQ3. Cơ chế chú ý đóng góp bao nhiêu trong AKT?** | Ablation: (a) bỏ nhúng Rasch, (b) thay monotonic attention bằng attention chuẩn, (c) bỏ suy giảm theo khoảng cách; kèm trực quan hóa bản đồ attention | Nhúng Rasch và suy giảm đơn điệu là hai thành phần đóng góp lớn nhất |
+
+**Trạng thái ba RQ (20/08/2026).**
+
+| RQ | Hạ tầng | Đã chạy |
+|---|---|---|
+| RQ1 | ✅ Hai nửa tách riêng: `scripts/analyse_rq1.py` chấm lại **theo vị trí bước** từ checkpoint đã lưu (**không cần train lại**), và `--variants rq1` quét `max_seq_len ∈ {50, 100}` (200 đã là ma trận chính) | ✅ Nửa theo vị trí đã chạy trên `statics2011` |
+| RQ2 | ✅ `--variants rq2`: `dense` trên assist2009 + statics2011, `prerequisite` + `prerequisite_annotated` trên Junyi. Bảng `tables/rq2_graph.tex` **luôn in cột `isolated_nodes`** | ⬜ Chưa — chờ ngân sách GKT |
+| RQ3 | ✅ `--variants rq3`: **ba** bậc ablation chứ không phải hai — `no_rasch`, `plain_attention`, `positional_decay`. Bảng in kèm **số lượt/câu hỏi** của từng bộ | ⬜ Chưa — chờ ma trận chính |
+
+**Kết quả RQ1 theo vị trí, `statics2011` fold 0** (AUC, chấm lại từ checkpoint):
+
+| | Bước 1–20 | Bước 21–100 | Bước 101–200 | Sụt giữa→cuối |
+|---|---:|---:|---:|---:|
+| DKT | 0,7593 | 0,7741 | 0,7442 | **−0,0299** |
+| GKT | 0,7677 | 0,7785 | 0,7534 | −0,0251 |
+| **AKT** | **0,7853** | **0,8105** | **0,7951** | **−0,0154** |
+
+Đúng giả thuyết RQ1 và **đo được ngay ở 1 fold**: DKT sụt gần gấp đôi AKT khi đi từ
+dải giữa sang dải cuối. AUC gộp không thể hiện được điều này vì phần lớn bước trong
+phần lớn bộ dữ liệu là bước đầu chuỗi. Cần thêm `assist2017` (trung vị 441) để khẳng
+định, vì `statics2011` là bộ duy nhất hiện có đủ bước ở dải cuối.
+
+**RQ3 sẽ phải đọc kèm mật độ bằng chứng.** Số lượt trên mỗi câu hỏi (tự tính từ
+`meta.json`): `assist2009` **19,0** so với `statics2011` **154,8**. Độ khó Rasch là
+tham số ước lượng từ dữ liệu, nên nếu ablation `use_rasch` yếu ở assist2009 thì đó
+nhiều khả năng là giới hạn dữ liệu chứ không phải giới hạn kiến trúc — bảng
+`rq3_ablation.tex` in sẵn cột này để người đọc không kết luận nhầm.
 
 Bổ sung: phân tích **cold-start** (học sinh có ít tương tác) và **hiệu chuẩn xác suất**
 (reliability diagram, Expected Calibration Error) nếu còn thời gian.
@@ -640,7 +704,7 @@ Bổ sung: phân tích **cold-start** (học sinh có ít tương tác) và **hi
 | 3.3.5 | Biểu đồ ablation AKT + heatmap attention | `figures/rq3_akt_ablation.pdf`, `figures/rq3_attention_map.pdf` |
 | 3.3.6 | Đường cong huấn luyện & đường cong ROC so sánh | `figures/training_curves.pdf`, `figures/roc_curves.pdf` |
 | 3.3.7 | Biểu đồ đánh đổi hiệu năng–chi phí (AUC vs. thời gian/epoch) | `figures/tradeoff_scatter.pdf` |
-| 3.3.8 | `scripts/make_report.py` tự động sinh toàn bộ bảng `.tex` + hình từ `experiments/results/` | Bảo đảm tái lập, không chỉnh số liệu thủ công |
+| 3.3.8 | ✅ **Xong.** `scripts/aggregate_results.py` sinh `main_results`, `cost_comparison`, `rq2_graph`, `rq3_ablation`; `scripts/analyse_rq1.py` sinh `rq1_position`; `scripts/make_report.py` gọi cả ba trong một lệnh. Chương 4 đã `\input` cả năm bảng và build sạch 0 tham chiếu thiếu | Bảo đảm tái lập, không chỉnh số liệu thủ công |
 
 ## 3.2. Sản phẩm đầu ra Giai đoạn 3
 
@@ -660,6 +724,104 @@ Bổ sung: phân tích **cold-start** (học sinh có ít tương tác) và **hi
 | Trực quan hóa | `matplotlib`, `seaborn` — xuất PDF vector, dùng chung style trong `src/utils/plotting.py` |
 | Xuất bảng | `tabulate` / `pandas.DataFrame.to_latex` với `booktabs` |
 
+## 3.4. Phạm vi thực nghiệm đã cắt giảm — quyết định ngày 21/08/2026
+
+> **Quyết định của chủ dự án.** Không chạy hết ma trận lý tưởng. Lý do là **phần cứng**,
+> không phải đánh giá về giá trị khoa học của các ô bị bỏ. Toàn bộ thực nghiệm chạy trên
+> **một GPU laptop RTX 3050 Ti, 4 GB VRAM**.
+
+### 3.4.1. Chi phí đo được (không phải ước lượng)
+
+Mọi con số dưới đây đọc từ `profile` trong `metrics.json` của các lượt đã chạy xong:
+
+| Mô hình | ASSIST2009 | ASSIST2017 | Statics2011 | Junyi |
+|---------|-----------:|-----------:|------------:|------:|
+| DKT | 0,2 phút | 0,6 phút | 0,2 phút | 1,1 phút |
+| AKT | 7,7 phút | 9,5 phút | 2,2 phút | 23,0 phút |
+| GKT | **91 phút** | ~90 phút¹ | **22,3 phút** | **~15,6 giờ**² |
+
+¹ Chưa đo; suy ra từ ASSIST2009 vì số khái niệm tương đương.
+² 27,5 phút/epoch (đã đo, cấu hình hẹp) × ~34 epoch — GKT dừng sớm quanh epoch 23–24
+với `patience: 10` trên cả ASSIST2009 và Statics2011.
+
+**Kết luận rút ra từ bảng này:** GKT đắt hơn AKT 12–40 lần trên cùng một bộ dữ liệu. Đây
+không phải lỗi cài đặt mà đúng là điểm yếu O(C) mà đề cương đã dự đoán: GKT giữ trạng thái
+`(batch, concepts, hidden)` ở cả 200 bước để lan truyền ngược. Bản thân con số này là một
+**kết quả của Chương 4**, không chỉ là một trở ngại kỹ thuật.
+
+### 3.4.2. Phạm vi được chốt
+
+| Phần | Phạm vi lý tưởng | **Phạm vi thực tế** | Ghi chú |
+|------|------------------|---------------------|---------|
+| DKT — ma trận chính | 3 seed × 5 fold × 4 bộ | **giữ nguyên** | Rẻ; không có lý do gì để giảm |
+| AKT — ma trận chính | 3 seed × 5 fold × 4 bộ | **giữ nguyên** | Rẻ; đây là so sánh chủ đạo |
+| GKT — ma trận chính | 3 seed × 5 fold × 4 bộ | **1 seed × 3 fold, mọi bộ** | ~200 giờ GPU → ~30 giờ |
+| RQ1 (cửa sổ chuỗi) | đủ | **giữ nguyên** (3,4 giờ) | Nửa còn lại của RQ1 không cần GPU |
+| RQ3 (ablation AKT) | đủ | **giữ nguyên** (14,5 giờ) | Đóng góp riêng của đề tài; ưu tiên cao |
+| RQ2 — `dense` | 3 seed × 5 fold | **1 seed × 3 fold** (A2009, Statics) | 5,7 giờ |
+| RQ2 — `prerequisite`, `prerequisite_annotated` | 3 seed × 5 fold | ❌ **không chạy** | Xem 3.4.4 |
+| GKT trên Junyi | 3 seed × 5 fold, hidden 64 | ❌ **không chạy** | Quyết định 21/08/2026; xem 3.4.4 |
+
+Tổng thời gian còn lại theo phạm vi này: **≈ 36,5 giờ GPU liên tục**. Đây là toàn bộ phần
+còn lại của Giai đoạn 3 — không còn hạng mục nào bị hoãn sang "chạy sau".
+
+### 3.4.3. Thứ tự ưu tiên khi hết ngân sách
+
+Đóng băng trong `scripts/run_phase3.sh` — thứ tự này là một quyết định của dự án, nên nó
+nằm ở một chỗ đọc được mà không phải đọc Python:
+
+1. **DKT + AKT ma trận chính** — tiêu đề của Chương 4. Không có gì đáng chạy khi còn thiếu một ô của phần này.
+2. **RQ1** — 3,4 giờ cho cả câu hỏi.
+3. **RQ3** — đóng góp vượt ra ngoài phần tái hiện, và chỉ dùng mô hình rẻ.
+4. **GKT ma trận chính** (không Junyi).
+5. **RQ2 `dense`** (A2009 + Statics).
+GKT-Junyi không phải một mục trong danh sách này: nó đã bị bỏ (mục 3.4.4). Công tắc là
+`RUN_GKT_JUNYI` trong `scripts/run_experiment_matrix.py`, mặc định `False`, và trong
+`run_phase3.sh` **không có** lệnh nào bật nó — cách duy nhất để tiêu 78 giờ do nhầm lẫn là
+để sẵn một lệnh như vậy trong tệp.
+
+Nguyên tắc vận hành: một lượt OOM hoặc quá lâu thì **ghi log, bỏ qua, chạy tiếp** —
+`--abort-after` chỉ dừng khi thất bại liên tiếp, tức là môi trường hỏng chứ không phải một
+cấu hình hỏng.
+
+### 3.4.4. Ô bị bỏ hoàn toàn, và giới hạn phát biểu tương ứng
+
+**Quyết định ngày 21/08/2026: GKT trên Junyi không chạy.** Đây là ô duy nhất mà cả ba trục
+đều bị thu hẹp — 1 seed, 3 fold, và `hidden_size` 32 thay vì 64 — nhưng ngay ở cấu hình đã
+thu hẹp đó, một fold vẫn là ~15,6 giờ. Riêng ba fold của ma trận chính là ~47 giờ; cộng hai
+fold `prerequisite*` của RQ2 nữa là **~78 giờ GPU không gián đoạn**, so với ~36 giờ cho
+*toàn bộ* phần còn lại của Giai đoạn 3.
+
+Ba lý do khiến việc bỏ là lựa chọn đúng, không chỉ là lựa chọn rẻ:
+
+1. Kể cả khi chạy xong, ô này **vẫn** không có độ lệch chuẩn (1 seed) và **vẫn** không phải
+   so sánh cùng dung lượng với DKT/AKT (hidden 32 so với 64). Nó không thể trả lời câu hỏi
+   mà nó tốn 78 giờ để hỏi.
+2. Bản thân *chi phí* đó đã là một kết quả của Chương 4: nó chính là số hạng bộ nhớ `O(C)`
+   mà đề cương dự đoán là điểm yếu của GKT, đo được trên dữ liệu thật. Một dòng khuyết kèm
+   con số đo được nói được nhiều hơn một dòng có AUC nhưng không so sánh được.
+3. Một sweep 78 giờ chết ở giờ thứ 60 thì không cho kết quả *và* không tiết kiệm được gì.
+
+Hệ quả phải ghi vào báo cáo:
+
+- Chương 4 in dòng GKT-Junyi là **khuyết**, kèm chi phí đo được làm lý do — không phải in
+  một ô nhỏ.
+- Kết luận định lượng của **RQ2** chỉ dựa trên tương phản `dense`/`transition` ở
+  ASSISTments2009 và Statics2011. Hai đồ thị chuyên gia của Junyi được bàn **định tính**,
+  dựa trên thống kê đồ thị (`isolated_nodes`: 33% và 51% khái niệm không có cạnh ra) đã tính
+  được mà không cần huấn luyện.
+- Junyi **vẫn** có mặt đầy đủ trong nghiên cứu với DKT và AKT (3 seed × 5 fold), nên bộ dữ
+  liệu này không mất vai trò; chỉ có ô GKT của nó là khuyết.
+
+### 3.4.5. Cơ chế bảo đảm tính trung thực
+
+Dấu `*` trên các ô bị giảm **không được bảo trì bằng tay**. `src/analysis/results.py` đọc số
+lượt chạy thật từ đĩa và đánh dấu mọi ô có `n < 15`, kèm chú thích chân bảng. Hệ quả: một ô
+bị giảm **không thể** bị in ra như một ô đầy đủ, kể cả khi người viết báo cáo quên. Đây là lý
+do quy tắc "số liệu sinh tự động, không gõ tay" (Phụ lục B, mục 4) được đặt ra.
+
+---
+
 ---
 
 # GIAI ĐOẠN 4 — Viết báo cáo LaTeX & phân tích
@@ -672,12 +834,12 @@ Bổ sung: phân tích **cold-start** (học sinh có ít tương tác) và **hi
 
 ### Tuần 12 — Viết Chương 1, 2, 3
 
-| # | Nội dung | File |
-|:-:|----------|------|
-| 4.1.1 | **Chương 1 – Giới thiệu**: đặt vấn đề, lý do chọn đề tài, mục tiêu, câu hỏi nghiên cứu, phạm vi & giới hạn, đóng góp, bố cục báo cáo | `chapters/ch1_gioi_thieu.tex` |
-| 4.1.2 | **Chương 2 – Cơ sở lý thuyết & Tổng quan nghiên cứu**: bài toán KT, BKT/IRT truyền thống, DKT (công thức LSTM), GKT (GNN, lan truyền thông điệp), AKT (monotonic attention, mô hình Rasch), tổng quan các nghiên cứu liên quan, khoảng trống nghiên cứu | `chapters/ch2_co_so_ly_thuyet.tex` |
-| 4.1.3 | **Chương 3 – Phương pháp nghiên cứu**: mô tả 4 bộ dữ liệu (Bảng 4.1), pipeline tiền xử lý, giao thức chia tập chống rò rỉ, thiết kế thí nghiệm cho 3 RQ, thước đo, môi trường thực nghiệm (phần cứng, phiên bản thư viện) | `chapters/ch3_phuong_phap.tex` |
-| 4.1.4 | Vẽ sơ đồ kiến trúc 3 mô hình + sơ đồ pipeline tổng thể | TikZ hoặc draw.io → PDF |
+| # | Nội dung | File | Trạng thái |
+|:-:|----------|------|-----------|
+| 4.1.1 | **Chương 1 – Giới thiệu**: đặt vấn đề, lý do chọn đề tài, mục tiêu, câu hỏi nghiên cứu, phạm vi & giới hạn, đóng góp, bố cục báo cáo | `chapters/ch1_gioi_thieu.tex` | ✅ **Xong** |
+| 4.1.2 | **Chương 2 – Cơ sở lý thuyết & Tổng quan nghiên cứu**: bài toán KT, BKT/IRT truyền thống, DKT (công thức LSTM), GKT (GNN, lan truyền thông điệp), AKT (monotonic attention, mô hình Rasch), tổng quan các nghiên cứu liên quan, khoảng trống nghiên cứu | `chapters/ch2_co_so_ly_thuyet.tex` | ✅ **Xong.** Bổ sung tiểu mục AFM/PFA và 6 công trình mở rộng (26/08) |
+| 4.1.3 | **Chương 3 – Phương pháp nghiên cứu**: mô tả 4 bộ dữ liệu (Bảng 4.1), pipeline tiền xử lý, giao thức chia tập chống rò rỉ, thiết kế thí nghiệm cho 3 RQ, thước đo, môi trường thực nghiệm (phần cứng, phiên bản thư viện) | `chapters/ch3_phuong_phap.tex` | ✅ **Xong** |
+| 4.1.4 | Vẽ sơ đồ kiến trúc 3 mô hình + sơ đồ pipeline tổng thể | TikZ | ✅ **Xong (26/08)** — 4 sơ đồ TikZ vẽ tay trong `ch2` (Hình 2.1–2.3) và `ch3` (Hình 3.1), cộng 2 hình EDA (Hình 3.2 độ dài chuỗi, Hình 3.3 đồ thị tiền đề Junyi) |
 
 ### Tuần 13 — Viết Chương 4, 5 & phân tích sâu
 
@@ -690,15 +852,15 @@ Bổ sung: phân tích **cold-start** (học sinh có ít tương tác) và **hi
 
 ### Tuần 14 — Hoàn thiện, kiểm tra, đóng gói
 
-| # | Công việc |
-|:-:|-----------|
-| 4.3.1 | Rà soát trích dẫn: mọi mục trong `references.bib` đều được trích dẫn và ngược lại |
-| 4.3.2 | Chuẩn hóa thuật ngữ Việt–Anh, lập bảng danh mục thuật ngữ & danh mục từ viết tắt |
-| 4.3.3 | Kiểm tra hình/bảng: đánh số, chú thích (caption), tham chiếu chéo `\ref`, chất lượng vector |
-| 4.3.4 | Đọc soát chính tả, ngữ pháp, định dạng theo quy định trình bày (font, lề, giãn dòng, đánh số trang) |
-| 4.3.5 | Biên dịch sạch bằng `latexmk`; xử lý mọi cảnh báo overfull/underfull box |
-| 4.3.6 | Chuẩn bị **slide bảo vệ** (15–20 slide) |
-| 4.3.7 | Đóng gói tái lập: `README` cập nhật, `uv.lock` chốt, tag phiên bản `v1.0`, kèm hướng dẫn chạy lại toàn bộ thí nghiệm |
+| # | Công việc | Trạng thái |
+|:-:|-----------|-----------|
+| 4.3.1 | Rà soát trích dẫn: mọi mục trong `references.bib` đều được trích dẫn và ngược lại | ✅ **Xong (26/08)** — **44 mục**, kiểm tra tự động: 44 được trích dẫn, 0 mục thừa, 0 khoá thiếu |
+| 4.3.2 | Chuẩn hóa thuật ngữ Việt–Anh, lập bảng danh mục thuật ngữ & danh mục từ viết tắt | ✅ **Xong** — `chapters/abbreviations.tex` |
+| 4.3.3 | Kiểm tra hình/bảng: đánh số, chú thích (caption), tham chiếu chéo `\ref`, chất lượng vector | ✅ **Xong (26/08)** — 13 hình + 15 bảng; đã bổ sung tham chiếu chéo cho **7 hình Chương 4 vốn không được nhắc trong thân bài** và cho 3 bảng khác. Kiểm tra tự động: 28/28 nhãn `fig:`/`tab:` đều được `\ref`, 0 tham chiếu thiếu, hình dùng PDF vector |
+| 4.3.4 | Đọc soát chính tả, ngữ pháp, định dạng theo quy định trình bày (font, lề, giãn dòng, đánh số trang) | 🚧 Còn lại — cần người đọc soát lần cuối |
+| 4.3.5 | Biên dịch sạch bằng `latexmk`; xử lý mọi cảnh báo overfull/underfull box | ✅ **Xong (26/08)** — **0 lỗi, 0 tham chiếu thiếu, 0 hộp tràn, 0 hộp thưa**. Đã sửa: cột thừa trong `all_runs.tex`, dòng tiêu đề rác trong `significance.tex`, và 5 token monospace không ngắt được |
+| 4.3.6 | Chuẩn bị **slide bảo vệ** (15–20 slide) | ✅ **Xong (26/08)** — `reports/slides/slides.tex`, **19 slide**, beamer + XeLaTeX, biên dịch sạch. Số liệu **không gõ tay**: `scripts/make_slide_numbers.py` sinh `numbers.tex` từ `all_runs.csv`, hình lấy thẳng từ `reports/figures/` |
+| 4.3.7 | Đóng gói tái lập: `README` cập nhật, `uv.lock` chốt, tag phiên bản `v1.0`, kèm hướng dẫn chạy lại toàn bộ thí nghiệm | 🚧 `README` đã cập nhật (26/08); còn gắn tag `v1.0` |
 
 ## 4.2. Cấu trúc báo cáo (chuẩn báo cáo NCKH Việt Nam)
 
@@ -723,11 +885,11 @@ Phụ lục
 
 ## 4.3. Sản phẩm đầu ra Giai đoạn 4
 
-1. **Báo cáo hoàn chỉnh** `reports/latex/main.pdf` (dự kiến 50–70 trang).
-2. **Mã nguồn LaTeX** đầy đủ, biên dịch sạch không lỗi/cảnh báo nghiêm trọng.
-3. **`references.bib`** ≥ 30 mục, định dạng thống nhất.
-4. **Slide bảo vệ**.
-5. **Repository tái lập được**, gắn tag `v1.0`.
+1. **Báo cáo hoàn chỉnh** `reports/latex/main.pdf` (dự kiến 50–70 trang) → ✅ **82 trang**.
+2. **Mã nguồn LaTeX** đầy đủ, biên dịch sạch không lỗi/cảnh báo nghiêm trọng → ✅ 0 lỗi, 0 hộp tràn/thưa.
+3. **`references.bib`** ≥ 30 mục, định dạng thống nhất → ✅ **44 mục**, tất cả đều được trích dẫn.
+4. **Slide bảo vệ** → ✅ **19 slide** (`reports/slides/slides.pdf`).
+5. **Repository tái lập được**, gắn tag `v1.0` → 🚧 còn gắn tag.
 
 ## 4.4. Công cụ sử dụng
 
@@ -742,15 +904,31 @@ Phụ lục
 
 ---
 
-## Phụ lục A — Ma trận thí nghiệm dự kiến
+## Phụ lục A — Ma trận thí nghiệm
+
+> ⚠️ **Đã sửa 21/08/2026.** Bảng cũ ("3 seed" mỗi ô) là ma trận *dự kiến* viết trước khi có
+> số đo chi phí. Bảng dưới đây là ma trận **thực sự chạy**; lý do cắt giảm ở mục 3.4.
 
 | Mô hình \ Dữ liệu | ASSIST2009 | ASSIST2017 | Statics2011 | Junyi |
 |-------------------|:----------:|:----------:|:-----------:|:-----:|
-| **DKT** | ✔ 3 seed | ✔ 3 seed | ✔ 3 seed | ✔ 3 seed |
-| **GKT** | ✔ 3 seed × 2 đồ thị | ✔ 3 seed × 2 đồ thị | ✔ 3 seed × 2 đồ thị | ✔ 3 seed × **4** đồ thị |
-| **AKT** | ✔ 3 seed | ✔ 3 seed | ✔ 3 seed | ✔ 3 seed |
+| **DKT** | 3 seed × 5 fold | 3 seed × 5 fold | 3 seed × 5 fold | 3 seed × 5 fold |
+| **GKT** | 1 × 3 \* | 1 × 3 \* | 1 × 3 \* | ❌ **không chạy** |
+| **AKT** | 3 seed × 5 fold | 3 seed × 5 fold | 3 seed × 5 fold | 3 seed × 5 fold |
 
-Tổng: 36 lượt cho ma trận chính + 24 lượt cho RQ2 + 16 lượt cho RQ1 + 9 lượt cho RQ3.
+\* = ô bị giảm số lần chạy so với 3 × 5; được đánh dấu tự động trong mọi bảng LaTeX.
+
+| Phần | Số lượt | Thời gian đo được |
+|------|--------:|------------------:|
+| Ma trận chính (DKT + AKT) | 120 | ~11 giờ |
+| Ma trận chính (GKT, không Junyi) | 9 | ~8 giờ |
+| ~~Ma trận chính (GKT-Junyi)~~ | ~~3~~ | ❌ **đã bỏ** — ~47 giờ |
+| RQ1 (quét cửa sổ) | 36 | 3,4 giờ |
+| RQ3 (ablation AKT) | 135 | 14,5 giờ |
+| RQ2 (`dense`) | 6 | 5,7 giờ |
+| ~~RQ2 (đồ thị chuyên gia, Junyi)~~ | ~~2~~ | ❌ **đã bỏ** — ~31 giờ |
+
+Tổng ma trận đã chốt: **306 lượt**, tất cả nằm trong sweep tự động
+(`scripts/run_phase3.sh`). Không còn hạng mục nào phải chạy tay.
 
 ## Phụ lục B — Nguyên tắc bất di bất dịch
 

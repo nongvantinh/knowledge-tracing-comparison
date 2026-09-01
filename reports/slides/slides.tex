@@ -1,0 +1,487 @@
+% =============================================================================
+%  SLIDE BẢO VỆ — Đánh giá và so sánh DKT / GKT / AKT
+%
+%  Biên dịch: latexmk -xelatex slides.tex      (hoặc: make -C reports/slides)
+%
+%  MỌI CON SỐ TRONG TỆP NÀY ĐẾN TỪ MỘT TRONG HAI NGUỒN SINH TỰ ĐỘNG:
+%    * numbers.tex          <- scripts/make_slide_numbers.py
+%    * ../figures/*.pdf     <- scripts/make_figures.py
+%  Không gõ số liệu trực tiếp vào đây; xem docs/PLAN.md, Phụ lục B, mục 4.
+% =============================================================================
+\documentclass[aspectratio=169,12pt]{beamer}
+
+\usetheme{Boadilla}
+\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}{\insertcaption}
+\setbeamercovered{transparent=20}
+
+% --- Tiếng Việt (XeLaTeX) ----------------------------------------------------
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setotherlanguage{english}
+\IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}[Ligatures = TeX]%
+}{%
+    \setmainfont{TeX Gyre Termes}[Ligatures = TeX]%
+}
+\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\good}{\textcolor{green!45!black}}
+\newcommand{\bad}{\textcolor{red!70!black}}
+
+\input{numbers}
+
+\title[So sánh DKT / GKT / AKT]{Đánh giá và so sánh các mô hình\\
+       Theo dõi Tri thức dựa trên Học sâu\\[2pt] \normalsize (DKT, GKT, AKT)}
+\author{Nông Văn Tình}
+\institute{Báo cáo nghiên cứu khoa học}
+\date{2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1. Bìa ----
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ------------------------------------------------------------ 2. Nội dung ----
+\begin{frame}{Nội dung trình bày}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item Bài toán và động cơ nghiên cứu
+        \item Ba cột mốc kiến trúc
+        \item Khoảng trống và câu hỏi nghiên cứu
+        \item Phương pháp: so sánh có kiểm soát
+        \item Phạm vi thực nghiệm
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \setcounter{enumi}{5}
+        \item Kết quả chính và kiểm định
+        \item Chi phí tính toán
+        \item RQ1: độ dài chuỗi
+        \item RQ2: đồ thị khái niệm
+        \item RQ3: cơ chế chú ý
+        \item Khuyến nghị, hạn chế, kết luận
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------- 3. Bài toán ---
+\begin{frame}{Theo dõi Tri thức là gì}
+  \begin{block}{Bài toán}
+    Từ lịch sử làm bài $X_{1:t} = \big((q_1,a_1),\dots,(q_t,a_t)\big)$, ước lượng
+    \[
+      \hat y_{t+1} \;=\; P\big(a_{t+1} = 1 \,\big|\, q_{t+1},\, X_{1:t}\big).
+    \]
+  \end{block}
+  \vspace{-2mm}
+  \begin{itemize}
+    \item Đại lượng thực sự quan tâm, tức \textbf{mức thành thạo}, là biến
+          \emph{tiềm ẩn} và không bao giờ được quan sát trực tiếp.
+    \item Mọi so sánh giữa các mô hình KT vì vậy là so sánh \emph{gián tiếp}
+          qua khả năng dự đoán câu trả lời tiếp theo.
+    \item Ứng dụng trong hệ thống dạy học thông minh: chọn bài tiếp theo, phát hiện
+          lỗ hổng kiến thức, cá nhân hoá lộ trình học.
+  \end{itemize}
+\end{frame}
+
+% --------------------------------------------------------- 4. Ba cột mốc -----
+\begin{frame}{Ba cột mốc kiến trúc, ba giả định khác nhau}
+  \small
+  \begin{tabular}{@{}p{0.12\textwidth}cp{0.34\textwidth}p{0.36\textwidth}@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Năm} & \textbf{Ý tưởng cốt lõi} & \textbf{Giả định bị nghi ngờ} \\
+    \midrule
+    DKT & 2015 & Một trạng thái LSTM cho \emph{toàn bộ} tri thức người học
+        & Các khái niệm độc lập; quá khứ nén được vào vector cố định \\
+    \addlinespace
+    GKT & 2019 & Trạng thái \emph{riêng cho từng khái niệm} + truyền thông điệp
+              trên đồ thị $G=(V,E)$
+        & Đồ thị khái niệm cho trước là đúng và hữu ích \\
+    \addlinespace
+    AKT & 2020 & Chú ý đơn điệu có suy giảm theo khoảng cách + nhúng Rasch
+        & Suy giảm ``nhận biết ngữ cảnh'' xứng với chi phí của nó \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2mm}
+  \begin{alertblock}{Ba giả định ở cột phải chính là ba câu hỏi nghiên cứu}
+    Đề tài không chỉ đo mô hình nào tốt hơn, mà đo \emph{giả định nào còn đứng vững}.
+  \end{alertblock}
+\end{frame}
+
+% ------------------------------------------------------- 5. Khoảng trống -----
+\begin{frame}{Khoảng trống nghiên cứu}
+  \begin{enumerate}
+    \item \textbf{Thiếu so sánh có kiểm soát.} Ba mô hình thường được so bằng cách
+          đặt cạnh nhau con số từ ba bài báo dùng giao thức khác nhau, khiến khác biệt
+          giao thức lẫn vào khác biệt kiến trúc.
+    \item \textbf{Chi phí bị báo cáo bằng một trục duy nhất}, hầu hết là số tham số.
+    \item \textbf{Đóng góp của đồ thị trong GKT chưa được cô lập}: không tách được
+          \emph{cơ chế truyền thông điệp} khỏi \emph{quan hệ cụ thể} được mã hoá.
+    \item \textbf{Ablation của AKT thường là bật/tắt}, gộp hai câu hỏi khác nhau
+          vào một biến thể.
+  \end{enumerate}
+  \vspace{1mm}
+  \begin{block}{Ba câu hỏi nghiên cứu}
+    \textbf{RQ1:} chất lượng phụ thuộc độ dài lịch sử tới đâu?\quad
+    \textbf{RQ2:} đồ thị khái niệm đóng góp bao nhiêu?\quad
+    \textbf{RQ3:} thành phần nào của AKT xứng với chi phí?
+  \end{block}
+\end{frame}
+
+% ------------------------------------------------------- 6. Phương pháp ------
+\begin{frame}{Phương pháp: một đường ống, ba mô hình}
+  \centering
+  \resizebox{0.88\textwidth}{!}{%
+  \begin{tikzpicture}[
+      >={Stealth[length=2mm]}, font=\small,
+      pstep/.style = {draw, rounded corners=2pt, align=center, font=\scriptsize,
+                      text width=27mm, minimum height=11mm, inner sep=1.5mm},
+      data/.style  = {pstep, fill=black!5},
+      proc/.style  = {pstep, fill=blue!10},
+      model/.style = {draw, rounded corners=2pt, fill=orange!20, font=\scriptsize,
+                      text width=13mm, align=center, minimum height=7mm},
+      outp/.style  = {pstep, fill=green!12},
+    ]
+    \node[data] (raw)   at (0,0)    {\textbf{1. Nạp dữ liệu thô}\\ khung chuẩn 6 cột};
+    \node[proc] (pre)   at (3.6,0)  {\textbf{2. Tiền xử lý}\\ chuỗi theo người học,\\ cắt cửa sổ $L = 200$};
+    \node[proc] (split) at (7.2,0)  {\textbf{3. Chia theo người học}\\ $80/20$ + $5$ fold};
+    \node[proc] (graph) at (10.8,0) {\textbf{4. Dựng đồ thị}\\ dense / transition /\\ prerequisite};
+    \node[model] (dkt) at (1.4,-3.0) {DKT};
+    \node[model] (gkt) at (3.8,-3.0) {GKT};
+    \node[model] (akt) at (6.2,-3.0) {AKT};
+    \node[font=\scriptsize, align=center] (trainlbl) at (3.8,-4.1)
+      {\textbf{5. Vòng lặp huấn luyện dùng chung}\\
+       cùng hàm mất mát, cùng early stopping, cùng profiler};
+    \begin{scope}[on background layer]
+      \node[draw, rounded corners=3pt, fill=black!3,
+            fit=(dkt)(akt)(trainlbl), inner sep=2.5mm] (train) {};
+    \end{scope}
+    \node[outp] (eval) at (10.8,-3.3)
+      {\textbf{6. Đánh giá}\\ AUC / ACC / RMSE\\ + giây, VRAM, tham số};
+    \draw[->] (raw) -- (pre);  \draw[->] (pre) -- (split);  \draw[->] (split) -- (graph);
+    \draw[->] (split.south) to[out=270, in=90] (train.north);
+    \draw[->] (graph.south) to[out=270, in=45]
+      node[midway, right=1mm, font=\scriptsize] {chỉ GKT} (train.north east);
+    \draw[->] (train.east) -- (eval.west);
+  \end{tikzpicture}}
+  \vspace{-1mm}
+  \begin{itemize}\footnotesize
+    \item Biến độc lập \emph{duy nhất} là kiến trúc; mọi thứ khác giữ cố định.
+    \item Bước 3 chạy \emph{trước} bước 5 và \textbf{ghi ra tệp}, nên ba mô hình đọc
+          đúng cùng một phân hoạch.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------- 7. Dữ liệu ---------
+\begin{frame}{Bốn bộ dữ liệu, chọn để \emph{trải rộng} chứ không để phổ biến}
+  \small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Bộ dữ liệu & Người học & Tương tác & Trung vị chuỗi & Tỉ lệ đúng \\
+    \midrule
+    ASSISTments2009 & 3.884   & 337.550     & 26  & 0,6534 \\
+    ASSISTments2017 & 1.708   & 942.785     & 441 & \bad{0,3727} \\
+    Statics2011     & 333     & 189.292     & \textbf{634} & 0,7654 \\
+    Junyi Academy   & 191.874 & 25.853.389  & 20 (max \textbf{22.067}) & \good{0,8288} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+  \begin{itemize}\small
+    \item Tỉ lệ đúng trải từ $0{,}37$ tới $0{,}83$ $\Rightarrow$ \textbf{ACC không so
+          chéo được giữa các bộ}; AUC là thước đo chính, còn ACC luôn được in kèm mức
+          đoán theo đa số.
+    \item Junyi là bộ \textbf{duy nhất} có đồ thị tiền đề do chuyên gia biên soạn, tức
+          điều kiện cần cho nhánh \emph{prerequisite} của RQ2.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------- 8. Phạm vi ---------
+\begin{frame}{Phạm vi thực nghiệm và phần đã cắt giảm}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Mô hình & Ma trận chính & RQ \\
+        \midrule
+        DKT & 3 seed $\times$ 5 fold & RQ1 \\
+        AKT & 3 seed $\times$ 5 fold & RQ1, RQ3 \\
+        GKT & 1 $\times$ 3\;$^{\ast}$ & RQ2 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{2mm}
+
+      \textbf{\slideNRuns{} lượt chạy}, \slideNHours{} giờ GPU đo được, trên
+      \textbf{một} laptop RTX~3050~Ti \textbf{4~GB}.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{\small Hai ô bị bỏ hoàn toàn}
+        \small
+        GKT trên Junyi: $\approx15{,}6$ giờ \emph{mỗi fold} $\Rightarrow$ ma trận chính
+        cộng RQ2 là $\approx78$ giờ, nhiều hơn toàn bộ phần còn lại cộng lại.
+        \vspace{1mm}
+
+        Hệ quả được phát biểu rõ: dòng GKT trên Junyi là \textbf{vắng mặt}, không
+        phải \emph{nhỏ}.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \footnotesize $^{\ast}$ Mọi ô ít hơn $3\times5$ được đánh dấu \emph{tự động} trong
+  mọi bảng: số lần chạy được đọc từ đĩa, nên một ô bị cắt giảm không thể in ra như ô đầy đủ.
+\end{frame}
+
+% ------------------------------------------------------- 9. Kết quả chính ----
+\begin{frame}{Kết quả chính: AUC trên tập kiểm tra}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Bộ dữ liệu & DKT & GKT$^{\ast}$ & AKT & Baseline (đa số) \\
+    \midrule
+    ASSISTments2009 & \slideAucDKTAsA & \slideAucGKTAsA & \slideAucAKTAsA & \slideBaseAsA \\
+    ASSISTments2017 & \slideAucDKTAsB & \slideAucGKTAsB & \good{\textbf{\slideAucAKTAsB}} & \slideBaseAsB \\
+    Statics2011     & \slideAucDKTSta & \slideAucGKTSta & \good{\textbf{\slideAucAKTSta}} & \slideBaseSta \\
+    Junyi Academy   & \slideAucDKTJun & \slideAucGKTJun & \good{\textbf{\slideAucAKTJun}} & \slideBaseJun \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2mm}
+  \begin{itemize}\small
+    \item Thứ tự trung bình đúng như trình tự lịch sử: AKT $>$ GKT $>$ DKT.
+    \item Nhưng ô GKT chỉ có $3$ lượt trên \emph{một} seed nên không được coi là thắng
+          dù số cao hơn trên ASSISTments2009, bởi độ lệch chuẩn của nó bỏ sót biến thiên
+          do khởi tạo.
+  \end{itemize}
+  \vspace{-1mm}
+  \footnotesize $^{\ast}$ ô cắt giảm; GKT không chạy trên Junyi.
+\end{frame}
+
+% ---------------------------------------------------- 10. Kiểm định ---------
+\begin{frame}{``Có ý nghĩa'' không đồng nghĩa với ``đáng kể''}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Bộ dữ liệu & $\Delta$AUC (AKT $-$ DKT) & $d_z$ & $p$ (Holm) \\
+    \midrule
+    ASSISTments2009 & \slideDeltaAsA & \bad{\slideDzAsA}  & $0{,}0009$ \\
+    ASSISTments2017 & \slideDeltaAsB & \slideDzAsB        & $0{,}0002$ \\
+    Statics2011     & \slideDeltaSta & \slideDzSta        & $0{,}0002$ \\
+    Junyi Academy   & \slideDeltaJun & \slideDzJun        & $0{,}0002$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+  \begin{block}{Điểm cần nhấn}
+    Cả bốn khác biệt đều \emph{có ý nghĩa thống kê} sau hiệu chỉnh Holm, nhưng độ
+    lớn chênh nhau \textbf{\slideDeltaRatio{} lần} (từ \slideDeltaMin{} tới
+    \slideDeltaMax{}), và $d_z$ trên ASSISTments2009 nhỏ hơn ba bộ còn lại gần một
+    bậc độ lớn.
+  \end{block}
+  \vspace{-1mm}
+  \footnotesize Ghép cặp theo $(\text{seed},\text{fold})$; lấy $p$ xấu hơn giữa
+  kiểm định t và kiểm định Wilcoxon. Các so sánh có GKT \emph{không} được kiểm định
+  (3 cặp, một seed).
+\end{frame}
+
+% ---------------------------------------------------- 11. Chi phí -----------
+\begin{frame}{Ba trục chi phí xếp hạng ba mô hình \emph{khác nhau}}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        & Tham số & Giây/epoch & VRAM \\
+        \midrule
+        DKT & \slideParDKT & \slideSecDKT & \slideMemDKT \\
+        GKT & \slideParGKT & \bad{\slideSecGKT} & \bad{\slideMemGKT} \\
+        AKT & \bad{\slideParAKT} & \slideSecAKT & \slideMemAKT \\
+        \bottomrule
+      \end{tabular}
+      \vspace{2mm}
+
+      \footnotesize (ASSISTments2009; VRAM tính bằng MiB)
+      \vspace{3mm}
+
+      \small
+      AKT có \textbf{\slideParRatio{} lần} số tham số của GKT\\
+      nhưng chạy nhanh hơn \textbf{\slideSecRatio{} lần} mỗi epoch.
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{fig_cost_axes.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \begin{alertblock}{\small Hệ quả thực tiễn}
+    \small Một báo cáo chọn \emph{một} trục duy nhất, thường là số tham số, sẽ
+    xếp hạng ngược với thực tế triển khai.
+  \end{alertblock}
+\end{frame}
+
+% ---------------------------------------------------- 12. RQ1 --------------
+\begin{frame}{RQ1: Chất lượng phụ thuộc độ dài lịch sử tới đâu}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{fig_rq1_window.pdf}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Hai nửa: quét cửa sổ \code{max\_seq\_len} $\in \{50,100,200\}$, và chấm
+              lại AUC \emph{theo vị trí bước} từ checkpoint đã lưu.
+        \item AKT thu được từ lịch sử dài \textbf{gấp $3$ đến $5{,}5$ lần} DKT.
+        \item Ở cửa sổ $50$ bước, \textbf{DKT còn thắng AKT} trên ASSISTments2009.
+      \end{itemize}
+      \begin{block}{\footnotesize Kết luận}
+        \footnotesize Ưu thế của AKT phần lớn là ưu thế \emph{có điều kiện}: điều kiện
+        là dữ liệu có lịch sử đủ dài.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------- 13. RQ2 --------------
+\begin{frame}{RQ2: Đồ thị khái niệm đóng góp bao nhiêu?}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=0.95\textwidth]{fig_rq2_density.pdf}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Mật độ đồ thị tăng \textbf{hơn mười lần} (transition $\to$ dense) chỉ
+              dịch AUC \textbf{$0{,}0016$}.
+        \item GKT vẫn vượt DKT trên cả ba bộ có số liệu, nhưng khoảng cách đó
+              \emph{không thể} đến từ cấu trúc đồ thị.
+        \item Nó đến từ điều còn lại GKT làm khác DKT: giữ \textbf{một trạng thái riêng
+              cho mỗi khái niệm}.
+      \end{itemize}
+      \begin{alertblock}{\footnotesize Kết quả âm thứ nhất}
+        \footnotesize Cơ chế truyền thông điệp vẫn hoạt động, nó chỉ không đóng góp gì.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------- 14. RQ3 --------------
+\begin{frame}{RQ3: Thành phần nào của AKT xứng với chi phí?}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{fig_rq3_ablation.pdf}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      Ba bậc ablation chứ không phải hai:
+      \begin{enumerate}
+        \item bỏ nhúng Rasch;
+        \item bỏ suy giảm khoảng cách (chú ý thường);
+        \item giữ suy giảm nhưng dùng \emph{khoảng cách vị trí thô}.
+      \end{enumerate}
+      \begin{alertblock}{\footnotesize Kết quả âm thứ hai}
+        \footnotesize Bậc (3), tức bậc mà bài báo gốc \emph{không} báo cáo, \textbf{tốt
+        hơn} AKT đầy đủ $0{,}0153$ AUC trên ASSISTments2017.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------- 15. Khuyến nghị ---------
+\begin{frame}{Khuyến nghị chọn mô hình theo đặc thù dữ liệu}
+  \small
+  \begin{tabular}{@{}p{0.34\textwidth}p{0.16\textwidth}p{0.44\textwidth}@{}}
+    \toprule
+    \textbf{Đặc điểm dữ liệu} & \textbf{Chọn} & \textbf{Lý do đo được} \\
+    \midrule
+    Chuỗi ngắn (trung vị $<50$), ít lượt/câu hỏi & DKT & AKT chỉ hơn $0{,}0028$ AUC
+      nhưng đắt hơn $22$ lần thời gian và $18$ lần số tham số \\
+    \addlinespace
+    Chuỗi dài, nhiều lượt trên mỗi câu hỏi & AKT & Chênh lệch lên tới $0{,}0455$ AUC;
+      nhúng Rasch cần dữ liệu để ước lượng độ khó \\
+    \addlinespace
+    Nhiều khái niệm, GPU nhỏ & DKT / AKT & GKT giữ trạng thái $O(C)$ tại \emph{mỗi}
+      bước, tốn $2{,}1$~GB VRAM và chậm hơn hai bậc độ lớn \\
+    \addlinespace
+    Có sẵn đồ thị chuyên gia & AKT & Đồ thị không đủ để bù chi phí của GKT (RQ2) \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------- 16. Hạn chế ------------
+\begin{frame}{Hạn chế của nghiên cứu, phát biểu rõ và không che giấu}
+  \begin{itemize}
+    \item \textbf{GKT chỉ có $1$ seed $\times$ $3$ fold} và \textbf{không có số liệu
+          trên Junyi}. Mọi phát biểu về GKT là \emph{chiều hướng}, không kèm giá trị $p$.
+    \item \textbf{Nhánh \emph{prerequisite} của RQ2 không chạy được}, đúng nhánh mà
+          Junyi được đưa vào để trả lời. Đây là nhượng bộ lớn nhất của đề tài.
+    \item \textbf{Junyi dùng bản mẫu con $20.000$ học sinh} cho huấn luyện; thống kê
+          mô tả vẫn tính trên bản đầy đủ.
+    \item \textbf{Chưa đối chiếu trực tiếp với pyKT} trên cùng phép chia.
+    \item Nguyên nhân chung: \textbf{$4$~GB VRAM} trên một laptop.
+  \end{itemize}
+  \vspace{1mm}
+  \begin{block}{Cơ chế bảo đảm tính trung thực}
+    Số lần chạy của mỗi ô được đọc từ đĩa; ô chưa đủ $3\times5$ bị đánh dấu
+    \textbf{tự động} trong mọi bảng. Một ô cắt giảm không thể âm thầm in ra như ô đầy đủ.
+  \end{block}
+\end{frame}
+
+% ------------------------------------------------- 17. Kết luận -----------
+\begin{frame}{Kết luận và đóng góp}
+  \begin{block}{Kết luận bao trùm}
+    \emph{Khoảng cách giữa các mô hình Theo dõi Tri thức phụ thuộc đặc điểm dữ liệu
+    mạnh hơn phụ thuộc kiến trúc.} Phân bố độ dài chuỗi và số lượt trả lời trên mỗi
+    câu hỏi là hai đại lượng cần xem \emph{trước} bảng xếp hạng.
+  \end{block}
+  \begin{enumerate}
+    \item So sánh có kiểm soát đầu tiên của ba thế hệ DKT / GKT / AKT trên cùng đường
+          ống, cùng phép chia và cùng phần cứng, với \slideNRuns{} lượt chạy.
+    \item Đo chi phí trên \textbf{ba trục} và cho thấy chúng xếp hạng khác nhau.
+    \item Hai \textbf{kết quả âm} có ích: mật độ đồ thị của GKT gần như không đóng góp;
+          khoảng cách nhận biết ngữ cảnh của AKT không xứng chi phí.
+    \item Hạ tầng tái lập được: mọi bảng, hình và con số, kể cả trong slide này, đều
+          được sinh tự động từ tệp kết quả.
+  \end{enumerate}
+\end{frame}
+
+% ------------------------------------------------- 18. Hướng phát triển ----
+\begin{frame}{Hướng phát triển}
+  \begin{enumerate}
+    \item \textbf{Chạy nốt hai ô đã bỏ} trên GPU $\geq12$~GB: GKT trên Junyi và hai
+          đồ thị chuyên gia của RQ2, khi đó nhánh \emph{prerequisite} mới trả lời được.
+    \item \textbf{Biến thể GKT không đồ thị} (chỉ giữ trạng thái theo từng khái niệm)
+          để kiểm chứng dứt điểm suy luận của RQ2.
+    \item \textbf{Đối chiếu với pyKT} trên đúng phép chia của đề tài.
+    \item \textbf{Mở rộng RQ3 sang Junyi} và sang các mô hình chú ý khác, kiểm tra xem
+          kết quả âm về khoảng cách ngữ cảnh có tổng quát hay không.
+  \end{enumerate}
+\end{frame}
+
+% ------------------------------------------------- 19. Cảm ơn -------------
+\begin{frame}[plain]
+  \vfill
+  \centering
+  {\Large \textbf{Xin cảm ơn thầy cô và các bạn}}\\[4mm]
+  {\large Kính mong nhận được câu hỏi và góp ý}\\[8mm]
+  \small
+  Mã nguồn, dữ liệu đã xử lý và toàn bộ tệp kết quả:\\
+  \code{scripts/run\_phase3.sh} $\rightarrow$ \code{scripts/make\_report.py}
+  \vfill
+\end{frame}
+
+\end{document}

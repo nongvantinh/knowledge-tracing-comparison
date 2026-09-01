@@ -37,13 +37,20 @@
     \usepackage{polyglossia}
     \setmainlanguage{vietnamese}
     \setotherlanguage{english}
-    \setmainfont{Times New Roman}[
-        Ligatures = TeX,
-        % Dự phòng khi máy không có Times New Roman:
-        BoldFont       = *,
-        ItalicFont     = *,
-        BoldItalicFont = *,
-    ]
+    % KHÔNG đặt BoldFont/ItalicFont = * ở đây. Cú pháp đó không phải "dự phòng":
+    % nó buộc fontspec dùng đúng face thường cho cả đậm và nghiêng, tức là
+    % \textbf và \emph mất tác dụng trên TOÀN BỘ báo cáo một cách âm thầm --- kể
+    % cả tiêu đề bảng và các chỗ nhấn mạnh. Máy này có sẵn Times New Roman Bold,
+    % nên cách đúng là để fontspec tự tìm các face của họ font.
+    %
+    % Dự phòng thật: nếu máy không có Times New Roman thì dùng TeX Gyre Termes
+    % --- bản clone tương thích số đo của Times, luôn có trong TeX Live, và có
+    % đầy đủ bốn face.
+    \IfFontExistsTF{Times New Roman}{%
+        \setmainfont{Times New Roman}[Ligatures = TeX]%
+    }{%
+        \setmainfont{TeX Gyre Termes}[Ligatures = TeX]%
+    }
     \setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
 \fi
 
@@ -91,7 +98,7 @@
 %  4. HÌNH VẼ, BẢNG BIỂU, MÃ NGUỒN
 % =============================================================================
 \usepackage{graphicx}
-\graphicspath{{figures/}{../figures/}}
+\graphicspath{{figures/}{../figures/}{image/}}
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{multirow}
@@ -207,7 +214,17 @@
 \newcommand{\GKT}{\textsc{GKT}}
 \newcommand{\AKT}{\textsc{AKT}}
 \newcommand{\pyKT}{\texttt{pyKT}}
+% `\code` stays a plain \texttt: identifiers must read exactly as typed.
+% Breakability is handled globally by \emergencystretch below instead, which
+% lets TeX move a long unbreakable token to the next line rather than push the
+% paragraph past the margin. Identifiers here (`torch.cuda.max_memory_allocated`)
+% are long but far shorter than a line, so that is enough.
 \newcommand{\code}[1]{\texttt{\small #1}}
+
+% Without this, a single unhyphenatable monospace token overflows the margin by
+% several centimetres -- the most visible defect a reader meets before reading a
+% word. 3em of slack removes it without loosening normal paragraphs.
+\emergencystretch=3em
 
 % Định dạng tiêu đề chương
 \usepackage{titlesec}
@@ -252,7 +269,14 @@
 \cleardoublepage
 \phantomsection
 \addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+% Căn lề trái cho thư mục tài liệu tham khảo. Tên hội nghị và tên riêng nước
+% ngoài không ngắt âm tiết được, nên khi căn đều hai bên TeX buộc phải giãn
+% khoảng trắng quá mức và sinh hàng loạt hộp thưa; căn lề trái loại bỏ hẳn
+% nguyên nhân đó. Chỉ áp dụng trong nhóm này, không ảnh hưởng phần thân bài.
+\begingroup
+\raggedright
 \printbibliography[title={TÀI LIỆU THAM KHẢO}]
+\endgroup
 % Nếu dùng natbib: \bibliography{references}
 
 % ---------- Phụ lục ----------

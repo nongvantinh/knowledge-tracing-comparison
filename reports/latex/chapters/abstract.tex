@@ -2,28 +2,43 @@
 \chapter*{TÓM TẮT}
 \addcontentsline{toc}{chapter}{TÓM TẮT}
 
-% TODO (Giai đoạn 4): viết tóm tắt 250-350 từ theo cấu trúc:
-%   Bối cảnh -> Vấn đề -> Phương pháp -> Kết quả chính (số liệu) -> Kết luận & khuyến nghị.
+Theo dõi Tri thức (Knowledge Tracing) là bài toán ước lượng trạng thái tri thức tiềm
+ẩn của người học từ chuỗi tương tác làm bài, và là thành phần cốt lõi của các hệ thống
+dạy học thông minh. Trong mười năm qua, lĩnh vực này đi qua ba cột mốc kiến trúc: DKT
+(2015, mạng hồi quy), GKT (2019, mạng nơ-ron đồ thị) và AKT (2020, cơ chế chú ý kết
+hợp mô hình Rasch). Tuy nhiên ba mô hình này hầu như chỉ được so sánh bằng cách đối
+chiếu con số công bố giữa các bài báo dùng giao thức đánh giá khác nhau, đây là một cách
+làm mà chính các nghiên cứu về tái lập đã chỉ ra là không đáng tin.
 
-\textit{[Tóm tắt sẽ được hoàn thiện ở Giai đoạn 4, sau khi có kết quả thực nghiệm.]}
+Nghiên cứu này thực hiện một so sánh \emph{có kiểm soát}: ba mô hình được cài đặt lại
+trên một khung làm việc thống nhất và chạy qua cùng một đường ống tiền xử lý, cùng một
+phép chia dữ liệu theo người học, cùng một giao thức đánh giá và cùng một phần cứng,
+trên bốn bộ dữ liệu chuẩn (ASSISTments2009, ASSISTments2017, Statics2011, Junyi
+Academy). Tổng cộng $306$ lượt huấn luyện, $41{,}7$ giờ GPU đo được; mọi số liệu trong báo
+cáo được sinh tự động từ tệp kết quả. Ba thí nghiệm biến thiên trả lời ba câu hỏi
+nghiên cứu về độ dài chuỗi, cấu trúc đồ thị khái niệm và cơ chế chú ý.
+
+Kết quả chính gồm bốn điểm. \textbf{Thứ nhất}, AKT tốt hơn DKT trên cả bốn bộ và cả
+bốn khác biệt đều có ý nghĩa thống kê sau hiệu chỉnh Holm, nhưng khoảng cách chênh nhau
+\emph{mười sáu lần} ($+0{,}0028$ tới $+0{,}0455$ AUC). Hệ số ảnh hưởng $d_z$ trên
+ASSISTments2009 nhỏ hơn ba bộ còn lại gần một bậc độ lớn. \textbf{Thứ hai}, phần lớn ưu
+thế đó là ưu thế \emph{có điều kiện}: AKT thu được từ lịch sử dài gấp $3$--$5{,}5$ lần
+DKT, và ở cửa sổ $50$ bước thì DKT còn thắng AKT trên ASSISTments2009. \textbf{Thứ ba},
+ba trục chi phí: số tham số, thời gian, bộ nhớ, xếp hạng ba mô hình \emph{khác
+nhau}: GKT nhỏ hơn AKT khoảng $12$ lần nhưng chậm hơn $13$ lần, nên một báo cáo chọn
+một trục duy nhất sẽ kết luận ngược thực tế triển khai. \textbf{Thứ tư}, hai kết quả
+\emph{âm}: mật độ đồ thị của GKT tăng hơn mười lần chỉ dịch AUC $0{,}0016$, và thành
+phần ``khoảng cách nhận biết ngữ cảnh'' của AKT không xứng với chi phí, thay bằng
+khoảng cách vị trí thô cho kết quả tốt hơn $0{,}0153$ AUC trên một benchmark.
+
+Kết luận: \emph{khoảng cách giữa các mô hình Theo dõi Tri thức phụ thuộc đặc
+điểm dữ liệu mạnh hơn phụ thuộc kiến trúc}, nên khi chọn mô hình cho một hệ thống cụ
+thể, phân bố độ dài chuỗi và số lượt trả lời trên mỗi câu hỏi của dữ liệu là hai đại
+lượng cần xem trước bảng xếp hạng. Báo cáo nêu rõ các phần phạm vi đã cắt giảm do giới
+hạn phần cứng ($4$~GB VRAM) và các kết luận mà dữ liệu hiện có \emph{không} cho phép.
 
 \vspace{0.5cm}
 \noindent\textbf{Từ khóa:} Theo dõi tri thức, học sâu, mạng nơ-ron đồ thị, cơ chế chú ý,
 mô hình Rasch, khai phá dữ liệu giáo dục.
-
-\clearpage
-
-% ===================== ABSTRACT (TIẾNG ANH) =====================
-\chapter*{ABSTRACT}
-\addcontentsline{toc}{chapter}{ABSTRACT}
-
-% TODO (Phase 4): write the English abstract mirroring the Vietnamese one.
-
-\textit{[The English abstract will be completed in Phase 4, once experimental
-results are available.]}
-
-\vspace{0.5cm}
-\noindent\textbf{Keywords:} Knowledge Tracing, Deep Learning, Graph Neural Network,
-Attention Mechanism, Rasch Model, Educational Data Mining.
 
 \clearpage

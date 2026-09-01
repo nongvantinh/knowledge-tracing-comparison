@@ -86,6 +86,11 @@ reports/figures/*
 *.xdv
 reports/latex/build/
 reports/latex/main.pdf
+reports/slides/slides.pdf
+reports/slides/slides.nav
+reports/slides/slides.snm
+# numbers.tex sinh tự động từ experiments/results/ bằng make_slide_numbers.py
+reports/slides/numbers.tex
 
 # ---------------------------------------------------------------------------
 # OS / editor

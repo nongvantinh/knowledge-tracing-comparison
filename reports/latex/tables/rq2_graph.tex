@@ -1,0 +1,23 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{RQ2: GKT theo từng loại đồ thị khái niệm. Cột \texttt{isolated\_nodes} là \textbf{bắt buộc}: tại một khái niệm không có cạnh ra, GKT không nhận thông điệp nào và thoái hóa đúng thành DKT theo từng khái niệm, nên một dòng có nhiều nút cô lập phải được đọc là ``GKT trên phần liên thông cộng DKT trên phần còn lại''. Chỉ những bộ thực sự chạy được một tương phản mới có mặt: ASSISTments2017 và Junyi không có dòng nào ở đây (xem Mục~\ref{sec:pham-vi-ma-tran}).}
+  \label{tab:rq2-graph}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccrrr}
+    \toprule
+    Đồ thị & AUC & ACC & Mật độ $\rho$ & isolated\_nodes & $n$ \\
+    \midrule
+    \multicolumn{6}{l}{\textit{ASSISTments2009}} \\
+    \quad transition (học từ dữ liệu) & 0,8257 $\pm$ 0,0004 & 0,7767 $\pm$ 0,0010 & 0,2608 & 0 & 3 \\
+    \quad dense (mọi cặp) & 0,8273 $\pm$ 0,0015 & 0,7771 $\pm$ 0,0006 & 0,9919 & 0 & 3 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Statics2011}} \\
+    \quad transition (học từ dữ liệu) & 0,7653 $\pm$ 0,0008 & 0,7695 $\pm$ 0,0016 & 0,0960 & 0 & 3 \\
+    \quad dense (mọi cặp) & 0,7669 $\pm$ 0,0014 & 0,7692 $\pm$ 0,0007 & 0,9898 & 0 & 3 \\
+    \addlinespace
+    \bottomrule
+  \end{tabular}
+  }
+\end{table}

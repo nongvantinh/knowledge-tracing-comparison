@@ -18,6 +18,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from src.data.dataset import build_bundle, build_loader
 from src.data.graph_builder import graph_for_config
 from src.data.loader import DATASETS
@@ -76,7 +78,35 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run recurrent layers without cuDNN. Slower; use when cuDNN is misconfigured.",
     )
     parser.add_argument("--resume", help="Checkpoint to resume from (usually last.pt).")
+    parser.add_argument(
+        "--set",
+        dest="overrides",
+        action="append",
+        metavar="KEY=VALUE",
+        help=(
+            "Override any config key, e.g. --set model.graph.type=dense. Repeatable. "
+            "This is how RQ2's graph variants and RQ3's ablations run without a "
+            "config file per combination, which would be 20-odd near-identical files."
+        ),
+    )
     return parser
+
+
+def parse_overrides(pairs: list[str] | None) -> dict[str, Any]:
+    """Parse ``--set key=value`` into config overrides, typed by YAML rules.
+
+    Values go through the YAML scalar parser, so ``false`` is a boolean and
+    ``0.5`` is a float. Passing them as strings instead would silently turn
+    ``--set model.use_rasch=false`` into a truthy string and run the opposite
+    of the requested ablation.
+    """
+    overrides: dict[str, Any] = {}
+    for pair in pairs or []:
+        key, separator, value = pair.partition("=")
+        if not separator:
+            raise ConfigError(f"--set expects KEY=VALUE, got {pair!r}")
+        overrides[key.strip()] = yaml.safe_load(value)
+    return overrides
 
 
 def resolve_config(args: argparse.Namespace) -> Config:
@@ -103,6 +133,9 @@ def resolve_config(args: argparse.Namespace) -> Config:
     ):
         if value is not None:
             overrides[key] = value
+    # Explicit --set wins over the flag shorthands above, and is applied before
+    # --smoke so a smoke run stays a smoke run.
+    overrides.update(parse_overrides(args.overrides))
     if args.smoke:
         overrides.update({"train.epochs": 1, "train.batch_size": 8, "logging.tensorboard": False})
 
@@ -162,14 +195,18 @@ def main() -> int:
         )
         return 2
 
-    run_name = f"{config.run_name}_fold{args.fold}"
+    seed = int(config.get("experiment.seed", 42))
+    # The seed belongs in the directory name. Phase 3 runs three seeds per
+    # configuration, and without it the second seed would overwrite the first --
+    # silently, leaving a mean-and-standard-deviation table computed from one
+    # number repeated three times.
+    run_name = f"{config.run_name}_seed{seed}_fold{args.fold}"
     # A smoke run is a wiring check, not a result. Writing it beside real runs
     # would silently overwrite one epoch's numbers over a converged run's.
     result_name = f"{run_name}_smoke" if args.smoke else run_name
     output_dir = Path(args.output_dir) if args.output_dir else RESULTS_DIR / result_name
     setup_logging(config.get("logging.level", "INFO"), run_name=result_name)
 
-    seed = int(config.get("experiment.seed", 42))
     seed_everything(seed, deterministic=args.deterministic)
 
     # Probe cuDNN before loading data: on Junyi that load takes minutes, and a

@@ -8,61 +8,271 @@
 \section{Thảo luận kết quả}
 \label{sec:thao-luan}
 
-\subsection{Sự tiến hóa của thuật toán qua ba cột mốc 2015 -- 2019 -- 2020}
-% TODO: Diễn giải: mỗi thế hệ giải quyết hạn chế nào của thế hệ trước,
-% và mức cải thiện thực tế đo được có tương xứng với độ phức tạp tăng thêm hay không.
+\subsection{Sự tiến hóa của thuật toán qua ba cột mốc 2015, 2019 và 2020}
+Ba mô hình được đem so sánh trong nghiên cứu này chính là ba câu trả lời cho ba câu hỏi khác nhau, và kết quả thực nghiệm cho thấy chỉ duy nhất một trong ba câu trả lời đó thực sự được dữ liệu ủng hộ.
+
+\textbf{Từ DKT sang GKT: giả định các khái niệm độc lập với nhau.} Mô hình GKT ra đời nhằm khắc phục điều được xem là khuyết điểm rõ nét nhất của DKT, đó là việc nén mọi khái niệm vào một trạng thái duy nhất. Kết quả đo được cho thấy GKT vượt DKT trên cả ba bộ dữ liệu có số liệu (lần lượt là $+0{,}0057$, $+0{,}0177$ và $+0{,}0072$ AUC), và đây là một cải thiện thực sự. Tuy nhiên, RQ2 lại chỉ ra rằng cải thiện đó \emph{không} bắt nguồn từ chính thành phần mà GKT được thiết kế xoay quanh: việc thay đổi mật độ đồ thị tới mười lần chỉ dịch chuyển chỉ số AUC được $0{,}0016$. Nếu đồ thị gần như không đóng góp, phần cải thiện buộc phải đến từ điểm khác biệt còn lại của GKT, đó là việc duy trì một trạng thái riêng cho từng khái niệm. Nói cách khác, \emph{chẩn đoán} của GKT về hạn chế của DKT là chính xác, nhưng \emph{phương thuốc} tường minh mà mô hình này đề xuất, cụ thể là đồ thị cho trước, lại không phải phần tạo ra tác dụng. Đây cũng là một nhận định gián tiếp ủng hộ hướng tiếp cận của DKVMN \cite{zhang2017dkvmn}, vốn đạt được biểu diễn theo từng khái niệm mà không cần tới đồ thị.
+
+\textbf{Từ GKT sang AKT: suy giảm trí nhớ và độ khó câu hỏi.} Mô hình AKT loại bỏ hoàn toàn cấu trúc hồi quy, và đây cũng là thế hệ mà mức cải thiện đo được lớn nhất cùng ổn định nhất: AKT tốt nhất trên ba trong bốn bộ dữ liệu, còn trên bộ dữ liệu thứ tư là ASSISTments2009 thì mô hình này chỉ thua GKT một khoảng cách không đủ chứng cứ. Cả RQ1 và RQ3 cùng chỉ ra nguyên nhân: AKT khai thác được từ lịch sử dài nhiều gấp $3$ đến $5{,}5$ lần so với DKT, đồng thời cả hai thành phần kiến trúc của mô hình đều mang lại đóng góp, chỉ trừ phần \emph{nhận biết ngữ cảnh} trong cơ chế suy giảm.
+
+\textbf{Mức cải thiện có tương xứng với độ phức tạp tăng thêm hay không?} Câu trả lời phụ thuộc vào bộ dữ liệu, và bản thân điều đó chính là một kết quả:
+
+\begin{itemize}
+  \item Trên bộ \textbf{Statics2011} với chuỗi tương tác rất dài, trung vị đạt $634$,
+        mô hình AKT đánh đổi số lượng tham số gấp $12$ lần so với DKT để thu về
+        $+0{,}0455$ AUC, trong khi thời gian huấn luyện chỉ tăng khoảng $12$ lần trên
+        một mốc rất nhỏ (từ $0{,}25$ lên $3{,}0$ giây trên mỗi epoch). Mức đánh đổi này
+        rõ ràng là tương xứng.
+  \item Trên bộ \textbf{ASSISTments2009} với chuỗi tương tác ngắn, trung vị chỉ đạt
+        $26$, mô hình AKT đánh đổi số lượng tham số gấp $12$ lần cùng thời gian gấp
+        $31$ lần để thu về $+0{,}0028$ AUC, tương ứng với $d_z = 1{,}21$. Mức cải thiện
+        có thật, nhưng khó biện minh trong một hệ thống thực tế.
+  \item \textbf{Mô hình GKT không tương xứng ở bất kỳ bộ dữ liệu nào đã đo}: không tồn
+        tại bộ dữ liệu nào mà GKT chiếm ưu thế đồng thời trên cả trục chất lượng và
+        trục thời gian.
+\end{itemize}
+
+Kết luận của tiểu mục này vì vậy không phải là ``kiến trúc mới hơn thì tốt hơn'' mà là: \emph{mỗi thế hệ đều giải quyết một hạn chế thực sự, nhưng lợi ích chỉ bộc lộ khi dữ liệu sở hữu đúng đặc điểm mà hạn chế đó liên quan tới}. Đối với bài toán Theo dõi Tri thức, đặc điểm mang tính quyết định là độ dài chuỗi tương tác.
 
 \subsection{Vai trò của giả định về quan hệ giữa các khái niệm}
-% TODO: Liên hệ kết quả RQ2 với giả định độc lập khái niệm của DKT.
+Giả định các khái niệm độc lập với nhau của DKT là giả định bị phê phán nhiều nhất trong các tài liệu, và RQ2 cho một kết quả đáng chú ý về giả định đó: \textbf{việc khắc phục giả định này bằng một đồ thị cho trước gần như không mang lại lợi ích nào}.
+
+Cần phân biệt rõ hai điều mà một đồ thị khái niệm có thể mang lại. Thứ nhất là \emph{phân rã trạng thái}, nghĩa là có một vector riêng cho mỗi khái niệm thay vì một vector duy nhất cho cả người học. Thứ hai là \emph{quan hệ}, nghĩa là biết được khái niệm nào là tiền đề của khái niệm nào. RQ2 tách được hai điều này, bởi cả hai cấu hình được đem so sánh, gồm đồ thị \emph{transition} thưa và đồ thị \emph{dense} nối mọi cặp khái niệm, đều cấp cho GKT khả năng phân rã trạng thái đầy đủ, trong khi lượng quan hệ được mã hóa lại khác nhau tới mười lần. Kết quả thu được là $+0{,}0016$ AUC. Như vậy, phần đóng góp nằm ở \emph{phân rã trạng thái} chứ không nằm ở \emph{quan hệ}.
+
+Điều này gợi ý rằng giả định các khái niệm độc lập của DKT là vấn đề ở tầng \emph{biểu diễn} chứ không phải ở tầng \emph{cấu trúc}: mô hình cần có chỗ để lưu giữ tri thức riêng về từng khái niệm, chứ không cần được cho biết trước các khái niệm liên hệ với nhau như thế nào. Mô hình AKT đạt được điều tương tự bằng một con đường khác, đó là không sử dụng bất kỳ trạng thái tường minh nào nhưng lại truy cập trực tiếp vào mọi tương tác trong quá khứ, nên tri thức về từng khái niệm đã nằm sẵn trong lịch sử làm bài.
+
+Ba giới hạn của kết luận này cần được nêu rõ. Thứ nhất, hai cấu hình được đem so sánh đều là đồ thị \emph{không mang thông tin chuyên môn}, bởi cả ``thưa'' và ``nối mọi cặp'' đều không phải tri thức sư phạm; câu hỏi liệu một đồ thị tiền đề \emph{do chuyên gia soạn} có cho kết quả khác hay không thì nghiên cứu này không trả lời được, vì hai đồ thị chuyên gia của bộ Junyi đã bị loại bỏ (Mục~\ref{subsec:han-che-ngan-sach}). Thứ hai, nhận định ``phần đóng góp nằm ở phân rã trạng thái'' là một suy luận chứ không phải một phép đo, bởi việc kiểm chứng dứt điểm đòi hỏi một biến thể GKT với đồ thị \emph{rỗng}. Thứ ba, mọi ô thực nghiệm của GKT chỉ có $1$ seed $\times$ $3$ fold.
 
 \subsection{Vai trò của cơ chế chú ý trên chuỗi tương tác dài}
-% TODO: Liên hệ kết quả RQ1 và RQ3.
+RQ1 và RQ3 cùng quan sát một cơ chế từ hai phía khác nhau, và khi ghép lại, chúng cho phát biểu chính xác nhất mà nghiên cứu này có thể đưa ra về cơ chế chú ý.
+
+\textbf{Từ phía RQ1: ưu thế của cơ chế chú ý là ưu thế \emph{có điều kiện}.} Ở cửa sổ $50$ bước, mô hình DKT \emph{chiếm ưu thế} so với AKT trên ASSISTments2009 ($0{,}8147$ so với $0{,}8030$). Ưu thế của AKT trong bảng kết quả chính không phải thuộc tính nội tại của kiến trúc, mà là điều mô hình này chỉ đạt được khi được cấp một lịch sử đủ dài. Hơn nữa, mức thu được tỷ lệ thuận với độ dài chuỗi \emph{thực tế} của bộ dữ liệu: lớn nhất trên Statics2011 (trung vị $634$) và gần bằng không trên Junyi (trung vị $20$) đối với \emph{cả hai} mô hình.
+
+\textbf{Từ phía RQ3: cơ chế lãng quên hữu ích, nhưng phần tinh vi của nó thì không.} Việc hạ AKT xuống mức chú ý tích vô hướng thông thường làm mất từ $0{,}012$ tới $0{,}028$ AUC, cho thấy \emph{cơ chế lãng quên} là một thành phần thực chất. Tuy nhiên, việc thay khoảng cách nhận biết ngữ cảnh $d(t,\tau)$ bằng hiệu vị trí thô $|t - \tau|$ lại không làm mất gì trên hai bộ dữ liệu và còn cho kết quả \emph{tốt hơn} $0{,}0153$ trên bộ dữ liệu thứ ba.
+
+\textbf{Ghép hai phía lại với nhau.} Điều mà cơ chế chú ý mang lại cho bài toán Theo dõi Tri thức là khả năng \emph{truy cập được lịch sử xa}, cộng thêm \emph{một hàm giảm dần đơn giản theo khoảng cách}. Phần định nghĩa khoảng cách theo cách tinh vi hơn, vốn là một trong hai đóng góp kiến trúc mà bài báo AKT nhấn mạnh, lại không được dữ liệu ủng hộ. Kết luận này trùng hướng với simpleKT \cite{liu2023simplekt}, công trình cho thấy một kiến trúc chú ý tối giản vẫn đạt kết quả cạnh tranh; nghiên cứu hiện tại bổ sung thêm một bằng chứng cụ thể hơn ở mức từng thành phần, và bằng chứng đó chỉ bộc lộ được vì thang ablation được thiết kế \emph{ba} bậc thay vì hai bậc.
+
+Một nhận xét về mặt phương pháp cần đi kèm ở đây: nếu chỉ tiến hành ablation dạng bật và tắt như thông lệ, kết luận thu được sẽ là ``toàn bộ cơ chế suy giảm theo khoảng cách đều cần thiết'', một phát biểu đúng nhưng không đủ độ phân giải, và sẽ bỏ mất phần có thể lược bỏ mà không gây tổn thất nào.
 
 \subsection{Đánh đổi giữa hiệu năng và chi phí tính toán}
-% TODO: Bàn về trường hợp mức tăng AUC nhỏ nhưng chi phí tăng nhiều lần.
+Điểm cần bàn luận nhất của Mục~\ref{sec:chi-phi} không phải việc GKT đắt, mà là việc \emph{ba trục chi phí xếp hạng ba mô hình theo những thứ tự khác nhau}. Trên bộ ASSISTments2009: xét theo số lượng tham số, thứ tự là DKT $<$ GKT $\lll$ AKT; còn xét theo số giây trên mỗi epoch, thứ tự lại là DKT $<$ AKT $\lll$ GKT. Một mô hình nhỏ hơn $12$ lần lại chạy chậm hơn $13$ lần. Nguyên nhân nằm ở \emph{hình dạng} của phép tính chứ không nằm ở kích thước mô hình: cơ chế chú ý xử lý toàn bộ chuỗi song song trong một vài lần gọi kernel lớn, còn GKT buộc phải chạy vòng lặp tuần tự qua $200$ bước. Bậc độ phức tạp lý thuyết trình bày tại Bảng~\ref{tab:so-sanh-ly-thuyet} thậm chí còn gợi ra một thứ tự \emph{ngược} với thực tế đo được, bởi độ phức tạp $O(L^2)$ có thể song song hóa còn $O(L)$ tuần tự thì không.
+
+Hệ quả thực tiễn là: một báo cáo lựa chọn ``số lượng tham số'' làm đại lượng đại diện cho chi phí, vốn là lựa chọn phổ biến nhất, sẽ đưa ra kết luận trái ngược với thực tế triển khai.
+
+\textbf{Trường hợp mức tăng AUC nhỏ trong khi chi phí tăng nhiều lần.} Trường hợp rõ nét nhất là AKT so với DKT trên ASSISTments2009: mức $+0{,}0028$ AUC (với $d_z = 1{,}21$, có ý nghĩa thống kê) được đánh đổi bằng thời gian huấn luyện gấp $31$ lần và số lượng tham số gấp $12$ lần. Nghiên cứu này không cho rằng mức đánh đổi đó là sai, bởi điều đó còn phụ thuộc vào bối cảnh triển khai mà báo cáo không có thông tin, nhưng có thể nêu ra ba điều cần thiết cho việc ra quyết định:
+
+\begin{enumerate}
+  \item \textbf{Có ý nghĩa thống kê không đồng nghĩa với đáng kể.} Với $15$ cặp ghép,
+        một khác biệt rất nhỏ nhưng nhất quán vẫn cho ra giá trị $p$ rất nhỏ. Đây là lý
+        do Bảng~\ref{tab:significance} in hệ số $d_z$ cạnh giá trị $p$: việc bỏ đi cột
+        $d_z$ là cách dễ nhất để một khác biệt chỉ $0{,}003$ được trình bày như một cải
+        tiến đáng kể.
+  \item \textbf{Chi phí suy luận khác với chi phí huấn luyện.} Các con số trình bày ở
+        đây là chi phí \emph{huấn luyện}. Trong một hệ thống dạy học thực tế, chi phí
+        mang tính quyết định thường là chi phí suy luận trên mỗi lượt tương tác, tức
+        đại lượng mà nghiên cứu này không đo lường, và đó cũng là một hạn chế cần nêu.
+  \item \textbf{Ràng buộc bộ nhớ là ràng buộc nhị phân.} Đỉnh bộ nhớ VRAM không phải
+        một loại chi phí có thể đánh đổi dần: nếu ở dưới ngưỡng thì mô hình chạy được,
+        còn nếu vượt ngưỡng thì hoàn toàn không. Chính trục này, chứ không phải trục
+        thời gian, mới là nguyên nhân buộc phải loại bỏ ô thực nghiệm GKT trên Junyi.
+\end{enumerate}
 
 \section{Khuyến nghị lựa chọn mô hình theo đặc thù dữ liệu}
 \label{sec:khuyen-nghi}
-% TODO: Bảng khuyến nghị theo các chiều:
-%   - Dung lượng dữ liệu (nhỏ / trung bình / lớn)
-%   - Độ dài chuỗi tương tác (ngắn / dài)
-%   - Có hay không có đồ thị khái niệm / dữ liệu mức câu hỏi
-%   - Ràng buộc tài nguyên tính toán
+Các khuyến nghị dưới đây được suy ra \emph{trực tiếp} từ những kết quả tại
+Chương~\ref{ch:thuc-nghiem} và chỉ áp dụng trong phạm vi đã đo lường, bao gồm bốn bộ dữ
+liệu này, ở cấu hình siêu tham số của bài báo gốc và trên nền tảng phần cứng đã nêu.
+Bảng~\ref{tab:khuyen-nghi} tóm tắt các tình huống dữ liệu cùng mô hình tương ứng, kèm
+theo kết quả cụ thể làm cơ sở cho từng khuyến nghị.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Khuyến nghị lựa chọn mô hình theo đặc thù dữ liệu và ràng buộc tài nguyên.
+  Cột cuối cùng dẫn tới kết quả làm cơ sở cho từng khuyến nghị.}
+  \label{tab:khuyen-nghi}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X l@{}}
+    \toprule
+    \textbf{Đặc thù} & \textbf{Khuyến nghị} & \textbf{Cơ sở} \\
+    \midrule
+    Chuỗi \emph{dài} (trung vị $\gtrsim 100$ bước)
+      & \textbf{AKT.} Đây là điều kiện để cơ chế chú ý phát huy tác dụng: trên
+        Statics2011, AKT vượt DKT $0{,}0455$ AUC và khai thác từ lịch sử dài nhiều gấp
+        $5{,}5$ lần so với DKT.
+      & \ref{sec:rq1} \\
+    \addlinespace
+    Chuỗi \emph{ngắn} (trung vị $\lesssim 30$ bước)
+      & \textbf{DKT.} Mức vượt của AKT co lại chỉ còn $+0{,}0028$ ($d_z = 1{,}21$)
+        trong khi chi phí cao gấp $31$ lần; ở cửa sổ $50$ bước thì DKT còn chiếm ưu
+        thế.
+      & \ref{sec:rq1}, \ref{sec:chi-phi} \\
+    \addlinespace
+    Nhiều lượt trả lời trên mỗi câu hỏi ($\gtrsim 100$)
+      & \textbf{AKT, và giữ lại nhúng Rasch.} Việc loại bỏ nhúng Rasch làm mất $0{,}05$
+        AUC ở mức chứng cứ này, tức là thành phần đóng góp lớn nhất trong ba thành phần.
+      & \ref{sec:rq3} \\
+    \addlinespace
+    Ít lượt trả lời trên mỗi câu hỏi ($\lesssim 20$)
+      & \textbf{Không nên kỳ vọng nhiều từ nhúng Rasch} ($-0{,}0063$ trên
+        ASSISTments2009). Độ khó là tham số được ước lượng từ dữ liệu; không đủ dữ liệu
+        thì không có gì để học.
+      & \ref{sec:rq3} \\
+    \addlinespace
+    Có đồ thị khái niệm sẵn
+      & \textbf{Không phải lý do đủ để lựa chọn GKT.} Mật độ đồ thị thay đổi mười lần
+        chỉ dịch chỉ số AUC $0{,}0016$. Nếu cần biểu diễn theo từng khái niệm, nên cân
+        nhắc DKVMN \cite{zhang2017dkvmn}, vốn đạt được điều đó mà không cần tới đồ thị.
+      & \ref{sec:rq2} \\
+    \addlinespace
+    Nhiều khái niệm ($\gtrsim 500$)
+      & \textbf{Nên tránh GKT.} Bộ nhớ tỷ lệ theo $O(C)$: ở mức $722$ khái niệm, GKT
+        không vừa dung lượng $4$~GB khi giữ nguyên quy mô mô hình, và một fold mất
+        khoảng $15{,}6$ giờ ngay cả sau khi đã thu hẹp.
+      & \ref{sec:chi-phi}, \ref{subsec:han-che-ngan-sach} \\
+    \addlinespace
+    Ràng buộc tài nguyên chặt
+      & \textbf{DKT.} Rẻ nhất trên cả ba trục chi phí ở mọi bộ dữ liệu, và trên các bộ
+        có chuỗi ngắn thì khoảng cách chất lượng nhỏ tới mức khó biện minh cho một mô
+        hình đắt hơn.
+      & \ref{sec:chi-phi} \\
+    \addlinespace
+    Cần suy luận trên thiết bị hạn chế bộ nhớ
+      & \textbf{Cảnh báo:} nghiên cứu này chỉ đo chi phí \emph{huấn luyện}. Chi phí suy
+        luận trên mỗi lượt tương tác chưa được đo lường.
+      & \emph{chưa đo} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Một khuyến nghị bao trùm, thiên về phương pháp đánh giá hơn là về mô hình.} Kết quả nhất quán nhất của nghiên cứu này là \emph{khoảng cách giữa các mô hình phụ thuộc vào đặc điểm dữ liệu mạnh hơn phụ thuộc vào kiến trúc}. Vì vậy, khi lựa chọn mô hình Theo dõi Tri thức cho một hệ thống cụ thể, đại lượng cần xem xét trước tiên không phải bảng xếp hạng trên ASSISTments2009 mà là \emph{phân bố độ dài chuỗi} cùng \emph{số lượt trả lời trên mỗi câu hỏi} của chính dữ liệu đang có. Hai đại lượng này có thể tính được mà không cần huấn luyện bất kỳ mô hình nào, và theo các kết quả thu được ở đây, chúng dự báo khá tốt mô hình nào sẽ chiếm ưu thế.
 
 \section{Kết luận}
 \label{sec:ket-luan-chinh}
-% TODO: Trả lời trực tiếp ba câu hỏi nghiên cứu; khẳng định mức độ đạt được
-% các mục tiêu cụ thể đã nêu ở Chương 1.
+\subsection{Trả lời ba câu hỏi nghiên cứu}
+
+\textbf{RQ1: Chất lượng dự đoán phụ thuộc thế nào vào độ dài lịch sử?} Mức độ phụ thuộc là mạnh, và phụ thuộc \emph{khác nhau} giữa các mô hình. Việc mở rộng cửa sổ từ $50$ lên $200$ bước mang lại cho AKT thêm từ $0{,}018$ đến $0{,}034$ AUC nhưng chỉ mang lại cho DKT thêm $0{,}006$, tức tỷ lệ chênh lệch từ $3$ đến $5{,}5$ lần. Phép đo theo vị trí bước xác nhận cùng chiều hướng tại bộ dữ liệu duy nhất đo được một cách sạch sẽ là Statics2011, nơi nhóm học sinh không thay đổi giữa các dải: AKT suy giảm ít hơn DKT khoảng $45\%$. Kết luận quan trọng nhất của RQ1 nằm ở hệ quả của nó lên bảng kết quả chính: \emph{ưu thế của AKT so với DKT không phải thuộc tính nội tại của kiến trúc chú ý mà là điều mô hình này chỉ đạt được khi dữ liệu có chuỗi tương tác đủ dài}, bởi ở cửa sổ $50$ bước thì DKT chiếm ưu thế so với AKT trên ASSISTments2009.
+
+\textbf{RQ2: Đồ thị khái niệm đóng góp bao nhiêu?} Gần như không đóng góp. Việc tăng mật độ đồ thị hơn mười lần (mật độ $\rho$ tăng từ $0{,}096$ lên $0{,}990$ trên Statics2011) chỉ làm chỉ số AUC dịch chuyển $+0{,}0016$, một mức nằm trong độ lệch chuẩn của cả hai ô, và con số này lặp lại gần như y hệt trên ASSISTments2009. Cả bốn ô thực nghiệm đều có $0$ nút cô lập, nên kết quả âm này không phải do đồ thị bị hỏng. Từ đó suy ra: phần lợi thế của GKT so với DKT (từ $+0{,}006$ tới $+0{,}018$) đến từ \emph{phân rã trạng thái theo từng khái niệm} chứ không đến từ \emph{quan hệ} được mã hóa. Giới hạn của kết luận này là cả hai cấu hình được đem so sánh đều là đồ thị không mang thông tin chuyên môn; câu hỏi về đồ thị tiền đề do chuyên gia soạn \textbf{không được trả lời} trong nghiên cứu này.
+
+\textbf{RQ3: Thành phần nào của AKT tạo ra chất lượng dự đoán?} Cả hai thành phần đều có đóng góp, nhưng không đồng đều và cũng không đúng như bài báo gốc nhấn mạnh. Cơ chế nhúng Rasch đóng góp \emph{tỷ lệ thuận với lượng chứng cứ có được trên mỗi câu hỏi}: mất $0{,}0063$ AUC khi loại bỏ ở bộ dữ liệu có $19$ lượt trả lời trên mỗi câu hỏi, so với mức mất $0{,}0533$ ở bộ dữ liệu có $155$ lượt trên mỗi câu hỏi. Cơ chế suy giảm theo khoảng cách đóng góp trên mọi bộ dữ liệu (từ $0{,}012$ đến $0{,}028$). Tuy nhiên, phần \emph{nhận biết ngữ cảnh} của cơ chế suy giảm, tức phần đắt hơn về tính toán, lại \emph{không tương xứng với chi phí}: việc thay thế bằng khoảng cách vị trí thô cho kết quả không phân biệt được trên hai bộ dữ liệu và tốt hơn $+0{,}0153$ trên bộ dữ liệu thứ ba.
+
+\subsection{Mức độ đạt được các mục tiêu}
+
+\textbf{Mục tiêu 1 về cài đặt trên khung làm việc thống nhất: đạt một phần.} Ba mô hình cùng chạy trên một hợp đồng giao diện chung, một vòng lặp huấn luyện, một phép chia dữ liệu, và mọi lượt chạy đều tái lập được chính xác đến từng bit khi dùng cùng một giá trị seed. Phần \emph{chưa} đạt là việc đối chiếu với số liệu công bố: chỉ số AUC của đề tài không so sánh được với pyKT do quy trình tiền xử lý khác nhau, và nguyên nhân của sự khác biệt đó đã được xác định một cách định lượng (Mục~\ref{sec:tai-hien}) nhưng chưa được khắc phục.
+
+\textbf{Mục tiêu 2 về đo lường đối sánh chất lượng và chi phí: đạt.} Nghiên cứu đã thực hiện $306$ lượt huấn luyện trên bốn bộ dữ liệu, đo lường theo ba trục chi phí, kèm kiểm định ghép cặp có hiệu chỉnh Holm cùng hệ số ảnh hưởng. Mô hình DKT và AKT đủ cấu hình $3 \times 5$ trên cả bốn bộ dữ liệu; mô hình GKT dừng ở mức $1 \times 3$ và ô GKT trên Junyi không có số liệu, trong đó toàn bộ phần phạm vi bị thu hẹp đều được khai báo và đánh dấu tự động trong mọi bảng.
+
+\textbf{Mục tiêu 3 về phân tích ba thí nghiệm biến thiên: đạt với RQ1 và RQ3, đạt một phần với RQ2.} Hai câu hỏi RQ1 và RQ3 đã chạy đủ phạm vi dự kiến. Riêng RQ2 mất đi nhánh quan trọng nhất là hai đồ thị tiền đề do chuyên gia soạn vì lý do chi phí, nên chỉ trả lời được câu hỏi ``tăng số lượng cạnh có mang lại lợi ích hay không'' mà không trả lời được câu hỏi ``lựa chọn đúng cạnh có mang lại lợi ích hay không''.
+
+\subsection{Đóng góp chính, phát biểu lại}
+
+Hai phát hiện có mức độ chắc chắn cao nhất của nghiên cứu này đồng thời cũng là hai phát hiện đi ngược với thông lệ trình bày trong các tài liệu hiện có:
+
+\begin{enumerate}
+  \item \textbf{Khoảng cách giữa các mô hình Theo dõi Tri thức phụ thuộc vào đặc điểm
+        dữ liệu mạnh hơn phụ thuộc vào kiến trúc.} Với cùng một cặp mô hình và cùng một
+        cài đặt, khoảng cách chênh nhau tới $16$ lần giữa bốn bộ dữ liệu. Một bảng xếp
+        hạng mô hình không đi kèm đặc điểm dữ liệu là một phát biểu gần như không mang
+        nội dung.
+  \item \textbf{Thành phần đắt nhất không phải là thành phần tạo ra chất lượng dự
+        đoán.} Với GKT, đồ thị vốn là thành phần định danh của mô hình lại gần như
+        không đóng góp. Với AKT, khoảng cách nhận biết ngữ cảnh không tương xứng với
+        chi phí. Cả hai phát hiện này chỉ có thể bộc lộ nhờ thiết kế ablation nhằm
+        \emph{cô lập} từng thành phần thay vì bật và tắt toàn bộ cơ chế.
+\end{enumerate}
 
 \section{Hạn chế của nghiên cứu}
 \label{sec:han-che}
 
 \begin{itemize}
-  \item \textbf{Nguồn gốc \texttt{Statics2011}.} Bộ này dùng bản phân phối cộng đồng ở
-        định dạng triplet DKT, không phải bản export chính thức từ CMU DataShop: đã qua
-        tiền xử lý của bên thứ ba, không còn mã học sinh gốc, và thiếu khoảng $2{,}9\%$
-        tương tác so với con số công bố. Mọi kết quả trên bộ này cần đọc kèm giới hạn đó.
-  \item \textbf{Tái hiện pyKT.} Chỉ các benchmark có trong pyKT
-        (\texttt{ASSISTments2009/2017}, \texttt{Statics2011}) mới được đối chiếu
-        AUC với số liệu công bố; Junyi nằm ngoài phạm vi tái hiện đó.
-  \item \textbf{Số lượng mô hình và ngân sách tối ưu siêu tham số} còn giới hạn theo
-        đề cương ban đầu.
-  \item \textbf{Junyi Academy chỉ được đánh giá trên mẫu con.} Bản đầy đủ có
-        $25{.}853{.}389$ tương tác của $191{.}874$ học sinh, vượt khả năng của GPU $4$~GB
-        dùng trong nghiên cứu. Mẫu con được lấy \emph{theo học sinh} với tỉ lệ công bố
-        kèm kết quả; vì phân bố độ dài chuỗi của bộ này rất lệch (trung vị $20$, cực đại
-        $22{.}067$), một mẫu con nhỏ có thể không đại diện đủ cho nhóm học sinh đuôi dài.
-  \item \textbf{Đồ thị tiền đề chuyên gia còn thưa.} Hai đồ thị tiền đề của Junyi để lại
-        lần lượt $33\%$ và $51\%$ số khái niệm không có cạnh ra; ở những khái niệm đó GKT
-        thoái hoá về DKT. Kết luận của RQ2 về ``chất lượng cạnh so với số lượng cạnh'' vì
-        vậy chỉ áp dụng cho phần khái niệm thực sự nằm trong đồ thị.
-  \item Chỉ đánh giá \emph{offline} (không thử nghiệm A/B trên hệ thống dạy học thực tế).
+  \item \textbf{Nguồn gốc của bộ dữ liệu \texttt{Statics2011}.} Bộ dữ liệu này sử dụng
+        bản phân phối của cộng đồng ở định dạng triplet DKT chứ không phải bản export
+        chính thức từ CMU DataShop, nghĩa là đã trải qua tiền xử lý của bên thứ ba,
+        không còn mã định danh học sinh gốc, và thiếu khoảng $2{,}9\%$ số tương tác so
+        với con số đã công bố. Mọi kết quả trên bộ dữ liệu này cần được đọc kèm giới hạn
+        đó.
+  \item \textbf{Tái hiện kết quả của pyKT.} Chỉ những benchmark có mặt trong pyKT, gồm
+        \texttt{ASSISTments2009/2017} và \texttt{Statics2011}, mới được đối chiếu chỉ số
+        AUC với số liệu công bố; bộ Junyi nằm ngoài phạm vi tái hiện đó.
+  \item \textbf{Số lượng mô hình và ngân sách tối ưu siêu tham số} vẫn còn giới hạn theo
+        đúng đề cương ban đầu.
+  \item \textbf{Bộ dữ liệu Junyi Academy chỉ được đánh giá trên mẫu con.} Bản đầy đủ có
+        $25{.}853{.}389$ tương tác của $191{.}874$ học sinh, vượt quá khả năng của GPU
+        $4$~GB được sử dụng trong nghiên cứu. Mẫu con được lấy \emph{theo học sinh} với
+        tỷ lệ công bố kèm kết quả; do phân bố độ dài chuỗi của bộ dữ liệu này rất lệch
+        (trung vị $20$, cực đại $22{.}067$), một mẫu con nhỏ có thể chưa đại diện đủ cho
+        nhóm học sinh thuộc phần đuôi dài.
+  \item \textbf{Đồ thị tiền đề của chuyên gia còn thưa.} Hai đồ thị tiền đề của bộ Junyi
+        để lại lần lượt $33\%$ và $51\%$ số khái niệm không có cạnh đi ra; tại những
+        khái niệm đó, GKT thoái hóa về DKT. Kết luận của RQ2 về ``chất lượng cạnh so với
+        số lượng cạnh'' vì vậy chỉ áp dụng cho phần khái niệm thực sự nằm trong đồ thị.
+  \item Nghiên cứu chỉ đánh giá dưới hình thức \emph{ngoại tuyến}, không tiến hành thử
+        nghiệm A/B trên hệ thống dạy học trong môi trường thực tế.
 \end{itemize}
 
-% TODO: Bổ sung hạn chế cụ thể sau khi có kết quả Giai đoạn 3.
+\subsection{Hạn chế về ngân sách tính toán và ảnh hưởng của nó lên từng kết luận}
+\label{subsec:han-che-ngan-sach}
+
+Đây là hạn chế nghiêm trọng nhất của nghiên cứu, nên nó được trình bày thành một tiểu mục riêng thay vì chỉ là một gạch đầu dòng. Toàn bộ thực nghiệm được vận hành trên \textbf{một GPU laptop NVIDIA RTX~3050~Ti với dung lượng $4$~GB VRAM}. Ràng buộc này không phân bố đều lên ba mô hình: theo Bảng~\ref{tab:cost}, một lượt chạy của GKT đắt hơn một lượt chạy của AKT trên cùng một bộ dữ liệu từ $12$ đến $40$ lần. Vì vậy, ma trận thí nghiệm \emph{không cân xứng}, và sự không cân xứng đó phải được tính đến khi đọc từng kết luận.
+
+\paragraph{Những ô thực nghiệm đã bị thu hẹp.} Mô hình DKT và AKT chạy đủ $3$ seed $\times$ $5$ fold trên cả bốn bộ dữ liệu. Mô hình GKT chỉ chạy \textbf{$1$ seed $\times$ $3$ fold trên mọi bộ dữ liệu}, bởi ma trận GKT đầy đủ ước tính vào khoảng $200$ giờ GPU, so với khoảng $30$ giờ của phiên bản đã thu hẹp. Trong các bảng kết quả, mọi ô có số lượt chạy nhỏ hơn $3 \times 5$ đều được đánh dấu $^{\ast}$; dấu hiệu này do chương trình sinh bảng tự động đặt dựa trên số lượt chạy đọc được từ đĩa, nên một ô thiếu số liệu không thể bị in ra như một ô đầy đủ.
+
+\paragraph{Hệ quả lên các phát biểu thống kê.} Một giá trị trung bình tính trên $3$ lượt chạy và một giá trị trung bình tính trên $15$ lượt chạy không có cùng độ tin cậy. Cụ thể như sau:
+
+\begin{itemize}
+  \item Phép so sánh giữa \textbf{DKT và AKT} là phép so sánh duy nhất trong nghiên cứu
+        này được thực hiện đầy đủ ở cấu hình $3 \times 5$ trên cả bốn bộ dữ liệu; chỉ
+        những phép so sánh cặp đôi \emph{trong nhóm này} mới được phát biểu kèm kiểm
+        định ý nghĩa thống kê.
+  \item Mọi phép so sánh \textbf{có GKT tham gia} đều dựa trên $3$ lượt chạy với một giá
+        trị seed duy nhất. Ở đó, nghiên cứu chỉ phát biểu về \emph{chiều hướng} cùng độ
+        lớn xấp xỉ của khác biệt, không phát biểu về ý nghĩa thống kê. Đặc biệt, một
+        khác biệt AUC nhỏ hơn khoảng $0{,}01$ giữa GKT và một mô hình khác không được
+        xem là một kết luận.
+\end{itemize}
+
+\paragraph{Ô thực nghiệm bị loại bỏ hoàn toàn: GKT trên Junyi Academy.} Nghiên cứu này \textbf{không có} số liệu của GKT trên bộ Junyi. Nguyên nhân mang tính cấu trúc chứ không phải một lỗi tinh chỉnh: bộ Junyi có $696$ khái niệm so với $124$ khái niệm của ASSISTments2009, trong khi GKT phải duy trì một trạng thái kích thước $(\text{batch}, \text{concepts}, \text{hidden})$ tại toàn bộ $200$ bước để phục vụ lan truyền ngược, và đây đúng là số hạng bộ nhớ $O(C)$ mà đề cương đã nêu như một điểm yếu của GKT. Ở quy mô mô hình $64$, một fold đo được $51{,}7$ phút trên mỗi epoch, và với \texttt{batch\_size} $=8$ thì mô hình hết bộ nhớ; sau khi thu hẹp xuống \texttt{hidden\_size} $=32$, thời gian còn $27{,}5$ phút trên mỗi epoch, tương ứng khoảng $15{,}6$ giờ cho \emph{một} fold. Ba fold của ma trận chính cộng thêm hai fold đồ thị chuyên gia của RQ2 sẽ mất khoảng $78$ giờ GPU chạy không gián đoạn, so với khoảng $36$ giờ cho toàn bộ phần còn lại của giai đoạn thực nghiệm.
+
+Quyết định loại bỏ ô này dựa trên ba lý do chứ không chỉ dựa trên chi phí. Thứ nhất, kể cả khi hoàn thành, ô đó vẫn chỉ có một giá trị seed nên không có độ lệch chuẩn, đồng thời vẫn chạy ở quy mô $32$ nên \emph{không phải} một phép so sánh cùng quy mô với DKT và AKT, khiến phần đóng góp của việc thu hẹp quy mô không thể tách rời khỏi phần đóng góp của bản thân mô hình. Thứ hai, hai lựa chọn thay thế đều làm hỏng phép so sánh, đó là lấy mẫu con Junyi nhỏ hơn dành riêng cho GKT, hoặc giảm tham số \texttt{max\_seq\_len} khiến ba mô hình không còn đọc cùng một lượng lịch sử học tập. Thứ ba, bản thân chi phí đo được \emph{chính là} một kết quả, bởi nó là bằng chứng định lượng cho điểm yếu $O(C)$ của GKT trên dữ liệu có nhiều khái niệm, và nó được báo cáo đúng như vậy trong Bảng~\ref{tab:cost}. Một dòng số liệu bị khuyết kèm phép đo giải thích nguyên nhân nói lên được nhiều điều hơn một dòng có chỉ số AUC nhưng không thể so sánh.
+
+Giới hạn phát biểu tương ứng là: nghiên cứu này \textbf{không kết luận} bất kỳ điều gì về hiệu năng của GKT trên dữ liệu ở quy mô Junyi, mà chỉ kết luận về \emph{chi phí} tính toán của nó. Bộ Junyi vẫn tham gia đầy đủ cùng DKT và AKT với cấu hình $3$ seed $\times$ $5$ fold, nên vai trò của bộ dữ liệu này trong RQ1 cũng như trong phép so sánh giữa DKT và AKT không bị ảnh hưởng.
+
+\paragraph{RQ2 mất hai đồ thị chuyên gia.} Hai biến thể đồ thị tiền đề, gồm \texttt{prerequisite} và \texttt{prerequisite\_annotated}, chỉ tồn tại trên bộ dữ liệu Junyi, và đó cũng chính là lý do bộ dữ liệu này có mặt trong nghiên cứu, nên việc loại bỏ ô GKT trên Junyi đồng thời loại bỏ luôn hai đồ thị đó. Hệ quả là kết luận \emph{định lượng} của RQ2 chỉ dựa trên tương phản giữa hai cấu hình \texttt{dense}~/~\texttt{transition} tại ASSISTments2009 và Statics2011, tức chỉ trả lời được câu hỏi ``đồ thị dày hơn có tốt hơn hay không'' mà \emph{không} trả lời được câu hỏi thú vị hơn là ``đồ thị tiền đề do chuyên gia soạn có tốt hơn đồ thị đồng xuất hiện hay không''. Câu hỏi thứ hai chỉ được bàn ở mức định tính, dựa trên các thống kê đồ thị tính được mà không cần huấn luyện: hai đồ thị chuyên gia để lại lần lượt $33\%$ và $51\%$ số khái niệm không có cạnh đi ra, nghĩa là ở một phần ba đến một nửa số khái niệm, GKT vận hành trên đồ thị đó \emph{về mặt định nghĩa} đã thoái hóa thành DKT theo từng khái niệm. Đây là hạn chế đáng tiếc nhất của nghiên cứu, và cũng là hạng mục đầu tiên nên được thực hiện nếu có thêm phần cứng.
+
+\paragraph{Không thực hiện quét siêu tham số.} Ngân sách còn lại sau khi hoàn thành ma trận chính không đủ cho bất kỳ lần quét siêu tham số nào. Cả ba mô hình đều sử dụng siêu tham số của bài báo gốc, đúng theo nguyên tắc \emph{ưu tiên tính trung thành với bài báo hơn là tối ưu siêu tham số} đã được đặt ra từ đề cương. Hệ quả cần nói rõ là: nghiên cứu này so sánh ba mô hình \emph{ở cấu hình mà các tác giả đã công bố}, chứ không so sánh chúng \emph{ở cấu hình tốt nhất có thể của mỗi mô hình}. Hoàn toàn có khả năng một mô hình đang chịu bất lợi vì siêu tham số gốc không phù hợp với bộ dữ liệu này, và khả năng đó không thể loại trừ được bằng dữ liệu hiện có.
+
+\paragraph{Những thay đổi có thể có nếu ngân sách được mở rộng.} Nếu có thêm tài nguyên GPU, thứ tự bổ sung nên là: (i) chạy GKT trên bộ Junyi với hai đồ thị chuyên gia ở quy mô $64$ trên GPU có dung lượng $\geq 12$~GB, bởi đây là hạng mục duy nhất mở ra một câu hỏi nghiên cứu hiện đang không trả lời được; (ii) nâng mọi ô thực nghiệm của GKT lên cấu hình $3 \times 5$ để những phép so sánh có GKT tham gia cũng được kiểm định như phép so sánh giữa DKT và AKT; (iii) thực hiện quét siêu tham số. Các kết luận của nghiên cứu được phát biểu ở mức độ chặt chẽ tương ứng với dữ liệu \emph{đã} có, chứ không suy rộng ra mức mà chỉ các bước bổ sung nêu trên mới cho phép.
 
 \section{Hướng phát triển}
 \label{sec:huong-phat-trien}
-% TODO: Mở rộng sang các mô hình mới hơn (LPKT, simpleKT, DTransformer);
-% học đồ thị khái niệm end-to-end; đánh giá tính công bằng (fairness) và hiệu chuẩn;
-% triển khai thử nghiệm trong hệ thống dạy học thực tế.
+Bốn hướng phát triển dưới đây được xếp theo thứ tự mà nghiên cứu này cho là đáng thực
+hiện trước, trong đó ba hướng đầu tiên đều xuất phát \emph{từ một kết quả cụ thể đã
+trình bày ở trên} chứ không phải một danh sách mở rộng chung.
+
+\begin{enumerate}
+  \item \textbf{Hoàn thành nhánh đồ thị chuyên gia của RQ2.} Đây là hạng mục duy nhất mở
+        ra một câu hỏi nghiên cứu hiện đang không trả lời được: đồ thị tiền đề do chuyên
+        gia soạn có tốt hơn đồ thị đồng xuất hiện hay không? Việc này cần GPU có dung
+        lượng $\geq 12$~GB để chạy GKT trên bộ Junyi ở quy mô đầy đủ. Nên bổ sung thêm
+        một biến thể \emph{đồ thị rỗng}, bởi đó là biến thể tách dứt điểm ``phân rã
+        trạng thái'' khỏi ``quan hệ'', tức là suy luận mà Mục~\ref{sec:rq2} hiện chỉ nêu
+        được ở dạng giả thuyết.
+  \item \textbf{Kiểm chứng kết quả âm về khoảng cách nhận biết ngữ cảnh trên các mô hình
+        khác.} Nếu phần định nghĩa khoảng cách tinh vi thực sự không cần thiết, điều đó
+        phải quan sát được ở mọi mô hình chú ý có cơ chế suy giảm theo khoảng cách, và
+        sẽ kéo theo hệ quả thiết kế trực tiếp. Nên đối chiếu với simpleKT
+        \cite{liu2023simplekt} cùng LPKT \cite{shen2021lpkt}, vốn mô hình hóa sự quên
+        bằng thời gian thực thay vì bằng khoảng cách theo bước, tức một định nghĩa
+        khoảng cách thứ ba mà nghiên cứu này chưa thử nghiệm.
+  \item \textbf{Dựng lại phần đối chiếu với pyKT trên một quy trình tiền xử lý khớp quy
+        ước.} Công việc này không đòi hỏi thêm phần cứng mà chỉ cần một bản tiền xử lý
+        thứ hai, đồng thời nó khôi phục khả năng đặt các con số của đề tài cạnh những
+        kết quả trong tài liệu (Mục~\ref{sec:tai-hien}).
+  \item \textbf{Mở rộng phạm vi đánh giá.} Có ba chiều mà nghiên cứu này chưa chạm tới:
+        chi phí \emph{suy luận} trên mỗi lượt tương tác, vốn là đại lượng mang tính
+        quyết định trong triển khai thực tế; \emph{hiệu chuẩn} xác suất dự đoán, bởi một
+        hệ thống lựa chọn bài tập kế tiếp sử dụng giá trị xác suất chứ không chỉ sử dụng
+        thứ hạng; và \emph{tính công bằng} giữa các nhóm người học. Xa hơn nữa là thử
+        nghiệm A/B trong một hệ thống dạy học thực tế, bước duy nhất có thể kiểm chứng
+        được rằng mức $0{,}03$ AUC có chuyển thành kết quả học tập tốt hơn hay không.
+\end{enumerate}

@@ -180,6 +180,15 @@ class TrainingResult:
     test_metrics: Metrics | None
     profile: RunProfile
     stopped_early: bool
+    model: dict[str, Any] = field(default_factory=dict)
+    """``BaseKTModel.describe()`` of the model that produced this run.
+
+    Stored because some of it is not recoverable from the config: GKT's
+    ``isolated_concepts`` and ``graph_density`` come from the adjacency tensor
+    actually trained on, and every RQ2 table has to print the first of them
+    beside the AUC. Reading it back out of the result file is the only way the
+    report cannot disagree with the run.
+    """
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -187,6 +196,7 @@ class TrainingResult:
             "best_epoch": self.best_epoch,
             "best_score": self.best_score,
             "stopped_early": self.stopped_early,
+            "model": self.model,
             "valid": self.valid_metrics.to_dict(),
             "test": self.test_metrics.to_dict() if self.test_metrics else None,
             "profile": self.profile.to_dict(),
@@ -388,6 +398,7 @@ class Trainer:
             test_metrics=test_metrics,
             profile=self.profile,
             stopped_early=stopped_early,
+            model=self.model.describe(),
         )
         self._write_results(result)
         return result

@@ -1,0 +1,33 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{RQ3: Ablation từng thành phần của AKT trên ba bộ có đủ ngân sách (Junyi không nằm trong RQ3: ba ablation nhân $3\times5$ lượt ở $23$ phút mỗi lượt là khoảng $17$ giờ GPU). Cột $\Delta$AUC so với AKT đầy đủ; âm nghĩa là bỏ thành phần đó làm mô hình kém đi. Số lượt/câu hỏi đi kèm vì độ khó Rasch là tham số \emph{ước lượng từ dữ liệu}: ở bộ có ít lượt trên mỗi câu hỏi, một ablation yếu có thể là giới hạn dữ liệu chứ không phải giới hạn kiến trúc.}
+  \label{tab:rq3-ablation}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccr}
+    \toprule
+    Biến thể & AUC & $\Delta$AUC & $n$ \\
+    \midrule
+    \multicolumn{4}{l}{\textit{ASSISTments2009 (19,0 lượt/câu hỏi)}} \\
+    \quad AKT đầy đủ & 0,8228 $\pm$ 0,0019 & -- & 15 \\
+    \quad − nhúng Rasch & 0,8165 $\pm$ 0,0008 & -0,0063 & 15 \\
+    \quad − suy giảm khoảng cách & 0,7944 $\pm$ 0,0019 & -0,0284 & 15 \\
+    \quad − ngữ cảnh (dùng khoảng cách vị trí) & 0,8241 $\pm$ 0,0013 & 0,0013 & 15 \\
+    \addlinespace
+    \multicolumn{4}{l}{\textit{ASSISTments2017 (298,2 lượt/câu hỏi)}} \\
+    \quad AKT đầy đủ & 0,7413 $\pm$ 0,0012 & -- & 15 \\
+    \quad − nhúng Rasch & 0,6916 $\pm$ 0,0011 & -0,0497 & 15 \\
+    \quad − suy giảm khoảng cách & 0,7171 $\pm$ 0,0017 & -0,0242 & 15 \\
+    \quad − ngữ cảnh (dùng khoảng cách vị trí) & 0,7566 $\pm$ 0,0020 & 0,0153 & 15 \\
+    \addlinespace
+    \multicolumn{4}{l}{\textit{Statics2011 (154,8 lượt/câu hỏi)}} \\
+    \quad AKT đầy đủ & 0,8036 $\pm$ 0,0036 & -- & 15 \\
+    \quad − nhúng Rasch & 0,7503 $\pm$ 0,0014 & -0,0533 & 15 \\
+    \quad − suy giảm khoảng cách & 0,7914 $\pm$ 0,0035 & -0,0123 & 15 \\
+    \quad − ngữ cảnh (dùng khoảng cách vị trí) & 0,8019 $\pm$ 0,0044 & -0,0017 & 15 \\
+    \addlinespace
+    \bottomrule
+  \end{tabular}
+  }
+\end{table}

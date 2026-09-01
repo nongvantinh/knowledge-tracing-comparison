@@ -167,6 +167,7 @@ knowledge-tracing-comparison/
 │   │   ├── figures/                # hình ảnh dùng trong báo cáo
 │   │   ├── tables/                 # bảng .tex sinh tự động từ code
 │   │   └── references.bib
+│   ├── slides/                     # slide bảo vệ (beamer) + numbers.tex sinh tự động
 │   └── figures/                    # hình xuất ra từ code (nguồn để copy sang latex/)
 │
 ├── scripts/                        # script chạy thực nghiệm đầu-cuối
@@ -239,22 +240,32 @@ lần chạy tái lập được là bản đó, không phải file gốc.
 đã chạy thật ít nhất một fold. `--dry-run` vẫn hữu ích để kiểm chứng cấu hình,
 dữ liệu và tính toàn vẹn phần chia trước khi tốn GPU.
 
-**Kết quả 1 fold hiện có** (fold 0, một seed — chưa phải kết quả chính thức):
+**Kết quả chính thức** — toàn bộ **306 lượt chạy** của Giai đoạn 3 đã hoàn tất
+(DKT/AKT: 3 seed × 5 fold trên cả bốn bộ; GKT: 1 seed × 3 fold, không chạy trên Junyi).
+Test AUC, trung bình ± độ lệch chuẩn:
 
-| Test AUC | DKT | GKT | AKT | Baseline |
+| Test AUC | DKT | GKT | AKT | Baseline (đa số) |
 |---|---:|---:|---:|---:|
-| ASSISTments2009 | 0,8200 | **0,8258** | 0,8241 | 0,6661 |
-| Statics2011 | 0,7590 | 0,7661 | **0,8007** | 0,7477 |
+| ASSISTments2009 | 0,8200 ± 0,0006 | 0,8257 ± 0,0004 \* | 0,8228 ± 0,0019 | 0,6661 |
+| ASSISTments2017 | 0,7214 ± 0,0007 | 0,7391 ± 0,0003 \* | **0,7413 ± 0,0012** | 0,6272 |
+| Statics2011 | 0,7582 ± 0,0014 | 0,7653 ± 0,0008 \* | **0,8036 ± 0,0036** | 0,7477 |
+| Junyi Academy | 0,7912 ± 0,0005 | — (không chạy) | **0,8058 ± 0,0007** | 0,8323 |
+
+\* ô chỉ có 3 lượt chạy trên **một seed**, nên không được coi là thắng dù số cao hơn:
+độ lệch chuẩn của nó bỏ sót biến thiên do khởi tạo.
 
 | Giây/epoch · đỉnh VRAM | DKT | GKT | AKT |
 |---|---:|---:|---:|
-| ASSISTments2009 | 0,51 · 190 MiB | 160,52 · 2.157 MiB | 13,20 · 865 MiB |
-| Statics2011 | 0,26 · 108 MiB | 38,22 · 1.733 MiB | 3,22 · 865 MiB |
+| ASSISTments2009 | 0,55 · 190 MiB | 156,19 · 2.157 MiB | 12,20 · 865 MiB |
+| ASSISTments2017 | 0,66 · 190 MiB | 224,03 · 1.806 MiB | 14,48 · 865 MiB |
+| Statics2011 | 0,25 · 108 MiB | 37,45 · 1.733 MiB | 3,04 · 865 MiB |
+| Junyi Academy | 3,63 · 110 MiB | — | 62,24 · 869 MiB |
 
 Ba mô hình **xếp hạng khác nhau trên ba trục chi phí** (số tham số, thời gian, bộ
-nhớ): AKT có gấp 12 lần số tham số của GKT nhưng chạy nhanh hơn 12 lần mỗi epoch.
-Xem phân tích ở [`docs/PLAN.md`](docs/PLAN.md) mục Tuần 7, và lưu ý về việc **chưa**
-so sánh được với pyKT tại mục Tuần 5.
+nhớ): AKT có gấp ~12 lần số tham số của GKT nhưng chạy nhanh hơn ~13 lần mỗi epoch.
+Toàn bộ số liệu, kiểm định thống kê và ba nghiên cứu biến thiên (RQ1–RQ3) nằm trong
+báo cáo [`reports/latex/main.pdf`](reports/latex); mọi bảng/hình trong đó sinh tự
+động từ `experiments/results/` bằng `scripts/make_report.py`.
 
 <details>
 <summary><b>Sự cố thường gặp: cuDNN version mismatch</b></summary>
@@ -278,19 +289,38 @@ nếu không kiểm tra sớm sẽ chỉ lộ ra sau quãng chờ đó.
 # Đánh giá một checkpoint
 uv run python scripts/evaluate.py --checkpoint experiments/checkpoints/dkt_assist2009/best.pt
 
-# Chạy toàn bộ ma trận 3 mô hình × 4 bộ dữ liệu
-uv run bash scripts/run_all_experiments.sh
+# Chạy toàn bộ ma trận thí nghiệm, theo thứ tự ưu tiên (~42 giờ GPU, resume được)
+uv run bash scripts/run_phase3.sh
+uv run bash scripts/run_phase3.sh --dry-run   # xem kế hoạch + thời gian, không chạy gì
 
-# Tổng hợp kết quả -> bảng LaTeX + biểu đồ
+# Tổng hợp kết quả -> bảng LaTeX + hình vẽ (một lệnh, sinh lại tất cả)
 uv run python scripts/make_report.py
 ```
 
-### 4.4. Biên dịch báo cáo LaTeX
+Ma trận **không cân xứng, có chủ ý**: DKT và AKT chạy đủ 3 seed × 5 fold trên cả bốn
+bộ; GKT chỉ 1 × 3; GKT trên Junyi không chạy (`RUN_GKT_JUNYI`, ~15,6 giờ/fold). Lý do
+đo được nằm ở `docs/PLAN.md` mục 3.4. Mọi ô có ít lần chạy hơn 3 × 5 được đánh dấu `*`
+trong bảng **tự động**, dựa trên số lượt đọc từ đĩa.
+
+### 4.4. Biên dịch báo cáo LaTeX và slide bảo vệ
+
+Cả hai dùng **XeLaTeX** (tiếng Việt qua `polyglossia`), không dùng pdfLaTeX. Báo cáo
+thêm **biber** cho thư mục tài liệu tham khảo:
 
 ```bash
-cd reports/latex
-latexmk -pdf -shell-escape main.tex     # hoặc: xelatex main.tex && biber main && xelatex main.tex
+# Báo cáo -> reports/latex/main.pdf (82 trang)
+cd reports/latex && latexmk -xelatex main.tex
+# hoặc thủ công: xelatex main.tex && biber main && xelatex main.tex && xelatex main.tex
+
+# Slide bảo vệ -> reports/slides/slides.pdf (19 slide)
+cd reports/slides && latexmk -xelatex slides.tex
 ```
+
+Mọi tệp trong `reports/latex/tables/`, `reports/figures/` và
+`reports/slides/numbers.tex` là **đầu ra sinh tự động** — không sửa tay; chạy lại
+`scripts/make_report.py` là cách duy nhất để đổi số liệu. Slide cũng tuân quy ước đó:
+mọi con số trong slide đến từ `numbers.tex` (sinh bởi `scripts/make_slide_numbers.py`)
+hoặc từ hình trong `reports/figures/`, không gõ tay.
 
 ---
 
@@ -298,10 +328,10 @@ latexmk -pdf -shell-escape main.tex     # hoặc: xelatex main.tex && biber main
 
 | Giai đoạn | Nội dung | Thời gian | Trạng thái |
 |-----------|----------|-----------|-----------|
-| **1** | Thiết lập dự án, tổng quan tài liệu, tiền xử lý dữ liệu | Tuần 1–3 | 🚧 Đang thực hiện — pipeline chạy đầu-cuối trên **đủ 4/4 bộ**. Còn treo: chốt tỉ lệ lấy mẫu con cho Junyi (25,9 triệu tương tác vs GPU 4 GB — xem [`docs/PLAN.md`](docs/PLAN.md) mục 1.7) |
-| **2** | Cài đặt & kiểm thử 3 mô hình DKT, GKT, AKT | Tuần 4–8 | ⏳ Chưa bắt đầu |
-| **3** | Chạy thực nghiệm, biến thiên tham số, so sánh | Tuần 9–11 | ⏳ Chưa bắt đầu |
-| **4** | Tổng hợp kết quả, viết báo cáo LaTeX | Tuần 12–14 | ⏳ Chưa bắt đầu |
+| **1** | Thiết lập dự án, tổng quan tài liệu, tiền xử lý dữ liệu | Tuần 1–3 | ✅ Hoàn thành — pipeline chạy đầu-cuối trên **đủ 4/4 bộ**; Junyi dùng bản mẫu con 20.000 học sinh cho huấn luyện ([`docs/PLAN.md`](docs/PLAN.md) mục 1.7) |
+| **2** | Cài đặt & kiểm thử 3 mô hình DKT, GKT, AKT | Tuần 4–8 | ✅ Hoàn thành — cả ba mô hình có test tự động và đã chạy thật |
+| **3** | Chạy thực nghiệm, biến thiên tham số, so sánh | Tuần 9–11 | ✅ Hoàn thành — **306/306 lượt chạy**, gồm RQ1 (36), RQ2 (6), RQ3 (135). Phạm vi đã cắt giảm có chủ ý: [`docs/PLAN.md`](docs/PLAN.md) mục 3.4 |
+| **4** | Tổng hợp kết quả, viết báo cáo LaTeX | Tuần 12–14 | 🚧 Gần xong — `main.pdf` **82 trang**, biên dịch sạch (0 lỗi, 0 tham chiếu thiếu, 0 hộp tràn/thưa), 13 hình, 15 bảng, 44 tài liệu tham khảo; **slide bảo vệ 19 trang** đã có. Còn lại: đọc soát lần cuối và gắn tag `v1.0` |
 
 Chi tiết công việc, sản phẩm đầu ra và công cụ của từng giai đoạn: **[`docs/PLAN.md`](docs/PLAN.md)**.
 

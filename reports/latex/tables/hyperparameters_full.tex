@@ -1,0 +1,27 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{Siêu tham số của từng cặp (mô hình, bộ dữ liệu), đọc trực tiếp từ các tệp cấu hình YAML trong \code{experiments/configs/}. Cột ``chiều'' là $d_{model}$ với AKT và \code{hidden\_size} với DKT/GKT. Mọi lượt chạy dùng Adam, tốc độ học $1\times10^{-3}$, cắt gradient $10{,}0$, dừng sớm theo AUC kiểm định với kiên nhẫn $10$.}
+  \label{tab:sieu-tham-so}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llccccl}
+    \toprule
+    Mô hình & Bộ dữ liệu & Chiều & Dropout & Lô & $L$ & Khác \\
+    \midrule
+    DKT & ASSISTments2009 & 100 & 0,20 & 64 & 200 & LSTM \\
+    DKT & ASSISTments2017 & 100 & 0,20 & 64 & 200 & LSTM \\
+    DKT & Statics2011 & 100 & 0,20 & 32 & 200 & LSTM \\
+    DKT & Junyi Academy & 100 & 0,20 & 32 & 200 & LSTM \\
+    GKT & ASSISTments2009 & 100 & 0,20 & 16 & 200 & đồ thị transition \\
+    GKT & ASSISTments2017 & 100 & 0,20 & 16 & 200 & đồ thị transition \\
+    GKT & Statics2011 & 100 & 0,20 & 16 & 200 & đồ thị transition \\
+    GKT & Junyi Academy & 32 & 0,20 & 8 & 200 & đồ thị transition \\
+    AKT & ASSISTments2009 & 256 & 0,05 & 24 & 200 & heads 8, $d_{ff}$ 1024 \\
+    AKT & ASSISTments2017 & 256 & 0,05 & 24 & 200 & heads 8, $d_{ff}$ 1024 \\
+    AKT & Statics2011 & 256 & 0,05 & 24 & 200 & heads 8, $d_{ff}$ 1024 \\
+    AKT & Junyi Academy & 256 & 0,05 & 24 & 200 & heads 8, $d_{ff}$ 1024 \\
+    \bottomrule
+  \end{tabular}
+  }
+\end{table}

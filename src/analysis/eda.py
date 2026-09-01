@@ -24,6 +24,7 @@ import pandas as pd
 
 from src.data.graph_builder import describe, load_graph, prune
 from src.data.loader import get_spec, load_raw
+from src.utils.format import fit_to_width, vi_number
 from src.utils.paths import LATEX_TABLES_DIR, PROCESSED_DIR
 from src.utils.plotting import savefig
 
@@ -190,7 +191,7 @@ def show_response_stats(view: DatasetView) -> pd.DataFrame:
         ("Tỉ lệ đúng tổng thể", f"{view.overall_accuracy:.4f}"),
         ("Tỉ lệ sai", f"{1 - view.overall_accuracy:.4f}"),
         (
-            "ACC của bộ đoán-luôn-đa-số",
+            "ACC của bộ đoán theo đa số",
             f"{max(view.overall_accuracy, 1 - view.overall_accuracy):.4f}",
         ),
         ("Độ chính xác khái niệm — trung bình", f"{accuracy.mean():.4f}"),
@@ -497,9 +498,9 @@ TABLE_ORDER = ("assist2009", "assist2017", "statics2011", "junyi")
 
 
 def _vi_number(value: float, decimals: int) -> str:
-    """Format a number Vietnamese-style: ``.`` groups thousands, ``,`` is decimal."""
-    grouped = f"{value:,.{decimals}f}"
-    return grouped.replace(",", "\u0000").replace(".", ",").replace("\u0000", ".")
+    """Format a number Vietnamese-style. Kept as a thin alias so Table 3.1 and the
+    Chapter 4 tables cannot disagree about what a comma means."""
+    return vi_number(value, decimals)
 
 
 def dataset_table_latex(frame: pd.DataFrame | None = None) -> str:
@@ -523,29 +524,139 @@ def dataset_table_latex(frame: pd.DataFrame | None = None) -> str:
         body.append(" & ".join(cells) + r" \\")
 
     return "\n".join(
-        [
-            "% Sinh tự động bằng scripts/make_dataset_table.py — không sửa tay.",
-            r"\begin{table}[htbp]",
-            r"  \centering",
-            r"  \caption{Thống kê mô tả bốn bộ dữ liệu sau tiền xử lý. Ba cột độ dài "
-            r"chuỗi tính trên chuỗi \emph{thật} của mỗi học sinh, trước khi cắt cửa sổ "
-            r"\texttt{max\_seq\_len}.}",
-            r"  \label{tab:dataset-stats}",
-            r"  \small",
-            r"  \begin{tabular}{l" + "r" * len(_TABLE_TITLES) + "}",
-            r"    \toprule",
-            r"    & \multicolumn{4}{c}{Quy mô} & & \multicolumn{3}{c}{Độ dài chuỗi} & \\",
-            r"    \cmidrule(lr){2-5} \cmidrule(lr){7-9}",
-            f"    {header} \\\\",
-            r"    \midrule",
-            *(f"    {line}" for line in body),
-            r"    \bottomrule",
-            r"  \end{tabular}",
-            r"  \par\vspace{2pt}",
-            r"  \footnotesize $^{\dagger}$ Bộ duy nhất kèm đồ thị tiền đề của chuyên gia.",
-            r"\end{table}",
-            "",
-        ]
+        fit_to_width(
+            [
+                "% Sinh tự động bằng scripts/make_dataset_table.py — không sửa tay.",
+                r"\begin{table}[htbp]",
+                r"  \centering",
+                r"  \caption{Thống kê mô tả bốn bộ dữ liệu sau tiền xử lý. Ba cột độ dài "
+                r"chuỗi tính trên chuỗi \emph{thật} của mỗi học sinh, trước khi cắt cửa sổ "
+                r"\texttt{max\_seq\_len}.}",
+                r"  \label{tab:dataset-stats}",
+                r"  \small",
+                r"  \begin{tabular}{l" + "r" * len(_TABLE_TITLES) + "}",
+                r"    \toprule",
+                r"    & \multicolumn{4}{c}{Quy mô} & & \multicolumn{3}{c}{Độ dài chuỗi} & \\",
+                r"    \cmidrule(lr){2-5} \cmidrule(lr){7-9}",
+                f"    {header} \\\\",
+                r"    \midrule",
+                *(f"    {line}" for line in body),
+                r"    \bottomrule",
+                r"  \end{tabular}",
+                r"  \par\vspace{2pt}",
+                # The row describes the benchmark; the experiments used a subsample of
+                # it. Without this sentence a reader takes the 25.9M figure as the
+                # amount of data the models actually saw, which it is not.
+                r"  \footnotesize $^{\dagger}$ Bộ duy nhất kèm đồ thị tiền đề của chuyên gia. "
+                r"Dòng này mô tả \emph{toàn bộ} benchmark; các thực nghiệm ở "
+                r"Chương~\ref{ch:thuc-nghiem} huấn luyện trên \emph{mẫu con lấy theo học "
+                r"sinh} ($15{.}477$ học sinh, $2{.}114{.}702$ tương tác, $695$ khái niệm) vì "
+                r"giới hạn bộ nhớ GPU, xem thêm Mục~\ref{sec:gioi-han-du-lieu}. "
+                r"Bảng~\ref{tab:lap-lai} so mẫu con với bản đầy đủ.",
+                r"\end{table}",
+                "",
+            ]
+        )
+    )
+
+
+def repetition(processed_dir: Path | None = None) -> pd.DataFrame:
+    """How much of each benchmark's next step simply repeats the current one.
+
+    This is the statistic that makes absolute AUC incomparable across benchmarks,
+    and incomparable with a published number computed on a different
+    preprocessing. On ASSISTments the tutor asks a learner the same skill
+    repeatedly until they master it, so a large share of prediction targets carry
+    both the same concept *and* the same answer as the step immediately before --
+    which a model can get right without representing knowledge at all.
+
+    Two preprocessing choices in this project amplify the effect and must be
+    declared next to the number: multi-skill expansion turns one record into
+    several consecutive rows sharing an answer, and long sequences are chunked
+    rather than truncated. Both are defensible (see the module docstring of
+    ``src.data.preprocessor``) and both raise these percentages, which is why
+    this project's AUC cannot be read against pyKT's without first matching
+    conventions.
+
+    Directories are scanned rather than taken from the dataset registry, so a
+    subsample such as ``junyi_sub20000`` -- the variant the experiments actually
+    trained on -- gets its own row beside the full benchmark. Showing both is the
+    point: it is the only evidence in the report that the subsample resembles the
+    dataset it stands in for.
+    """
+    root = processed_dir or PROCESSED_DIR
+    rows = []
+    for directory in sorted(root.glob("*")):
+        sequences = directory / "sequences.npz"
+        if not sequences.is_file():
+            continue
+        with np.load(sequences) as payload:
+            concepts, responses = payload["concepts"], payload["responses"]
+            mask = payload["mask"].astype(bool)
+        # A target at t+1 counts only when t and t+1 are both real steps.
+        valid = mask[:, 1:] & mask[:, :-1]
+        total = int(valid.sum())
+        if not total:
+            continue
+        same_concept = (concepts[:, 1:] == concepts[:, :-1]) & valid
+        same_answer = (responses[:, 1:] == responses[:, :-1]) & valid
+        rows.append(
+            {
+                "dataset": directory.name,
+                "targets": total,
+                "repeat_concept": float(same_concept.sum()) / total,
+                "repeat_answer": float(same_answer.sum()) / total,
+                "repeat_both": float((same_concept & same_answer).sum()) / total,
+            }
+        )
+    return pd.DataFrame(rows).set_index("dataset")
+
+
+def repetition_table_latex(frame: pd.DataFrame | None = None) -> str:
+    """Render :func:`repetition` for Chapter 4's reproduction section."""
+    from src.analysis.results import DATASET_LABELS
+    from src.utils.format import fit_to_width, vi_number
+
+    frame = repetition() if frame is None else frame
+    lines = []
+    for key, row in frame.iterrows():
+        # A subsample row is indented under the benchmark it stands in for, so
+        # the two are never read as two separate datasets.
+        base, _, sample = key.partition("_sub")
+        label = DATASET_LABELS.get(base, base)
+        if sample:
+            label = rf"\quad \emph{{mẫu con {vi_number(int(sample), 0)} học sinh}}"
+        lines.append(
+            rf"    {label} & "
+            rf"{vi_number(100 * row['repeat_concept'], 1)}\% & "
+            rf"{vi_number(100 * row['repeat_answer'], 1)}\% & "
+            rf"{vi_number(100 * row['repeat_both'], 1)}\% & "
+            rf"{vi_number(row['targets'], 0)} \\"
+        )
+    return "\n".join(
+        fit_to_width(
+            [
+                "% Sinh tự động bằng scripts/make_dataset_table.py — không sửa tay.",
+                r"\begin{table}[htbp]",
+                r"  \centering",
+                r"  \caption{Tỉ lệ mục tiêu dự đoán \emph{lặp lại} bước ngay trước nó. Cột "
+                r"cuối cùng, tức cột lặp cả khái niệm lẫn đáp án, là phần có thể dự đoán đúng "
+                r"mà không cần biểu diễn tri thức nào. Đây là lý do AUC tuyệt đối không so "
+                r"sánh chéo được giữa các bộ, và không so sánh được với một con số công bố "
+                r"tính trên tiền xử lý khác (Mục~\ref{sec:tai-hien}).}",
+                r"  \label{tab:lap-lai}",
+                r"  \small",
+                r"  \begin{tabular}{lcccr}",
+                r"    \toprule",
+                r"    Bộ dữ liệu & Lặp khái niệm & Lặp đáp án & Lặp cả hai & Số mục tiêu \\",
+                r"    \midrule",
+                *lines,
+                r"    \bottomrule",
+                r"  \end{tabular}",
+                r"\end{table}",
+                "",
+            ]
+        )
     )
 
 
@@ -554,4 +665,5 @@ def export_dataset_table(path: Path | None = None) -> Path:
     path = path or LATEX_TABLES_DIR / "dataset_stats.tex"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(dataset_table_latex(), encoding="utf-8")
+    (path.parent / "repetition.tex").write_text(repetition_table_latex(), encoding="utf-8")
     return path

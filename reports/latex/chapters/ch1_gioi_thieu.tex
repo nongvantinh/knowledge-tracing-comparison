@@ -1,45 +1,130 @@
 \chapter{GIỚI THIỆU}
 \label{ch:gioi-thieu}
 
-% =============================================================================
-% Khung chương 1. Nội dung chi tiết sẽ được viết ở Giai đoạn 4 (Tuần 12).
-% Xem docs/PLAN.md, mục 4.1.1.
-% =============================================================================
-
 \section{Đặt vấn đề}
 \label{sec:dat-van-de}
-% TODO: Bối cảnh giáo dục thông minh, nhu cầu cá nhân hóa lộ trình học.
-% Bài toán Theo dõi Tri thức (KT) và vai trò trong hệ thống dạy học thông minh (ITS).
+
+Các hệ thống dạy học thông minh (ITS) hiện nay ghi lại từng lần một người học trả lời một câu hỏi. Từ dòng dữ liệu đó, câu hỏi trung tâm của việc \emph{cá nhân hoá lộ trình học} là: dựa trên toàn bộ lịch sử làm bài của một người học, xác suất người đó trả lời đúng câu hỏi tiếp theo là bao nhiêu? Chỉ khi trả lời được câu hỏi này thì hệ thống mới biết nên cấp bài kế tiếp là bài nào, sao cho bài đó đủ khó để người học tiến bộ nhưng không quá khó khiến họ bỏ dở.
+
+Bài toán ước lượng trạng thái tri thức tiềm ẩn của người học qua thời gian được gọi là \textbf{Theo dõi Tri thức} (Knowledge Tracing, KT) \cite{abdelrahman2023ktsurvey}. Đây là một bài toán chuỗi thời gian mang ba đặc thù khiến các kỹ thuật phân tích chuỗi thông thường không áp dụng trực tiếp được. Thứ nhất, biến cần dự đoán là mức thành thạo, và biến này không bao giờ được quan sát trực tiếp mà chỉ quan sát được qua kết quả đúng hoặc sai. Thứ hai, các đơn vị tri thức \emph{không độc lập} với nhau: mức thành thạo phép nhân ảnh hưởng tới khả năng làm phép chia. Thứ ba, chuỗi tương tác rất dài và có phân bố rất lệch: trong bốn bộ dữ liệu được dùng ở đây, trung vị độ dài chuỗi trải từ $20$ tới $634$ tương tác, còn giá trị cực đại lên tới $22{.}067$ (Bảng~\ref{tab:dataset-stats}).
 
 \section{Lý do chọn đề tài}
 \label{sec:ly-do}
-% TODO: Ba cột mốc chuyển dịch của KT dựa trên học sâu:
-%   DKT (2015) - RNN/LSTM;  GKT (2019) - GNN;  AKT (2020) - Attention + Rasch.
-% Nhu cầu so sánh công bằng trên cùng một khung làm việc và cùng giao thức đánh giá.
+
+Trong mười năm qua, hướng theo dõi tri thức dựa trên học sâu đã đi qua ba cột mốc,
+trong đó mỗi cột mốc giải quyết một hạn chế cụ thể của cột mốc trước:
+
+\begin{itemize}
+  \item \textbf{DKT} (2015) \cite{piech2015dkt} thay chuỗi mô hình Bayes riêng cho
+        từng khái niệm bằng \emph{một} mạng hồi quy LSTM duy nhất cho toàn bộ người
+        học. Bước tiến của mô hình này là không cần khai báo trước cấu trúc tri thức;
+        cái giá phải trả là mọi khái niệm đều bị nén vào một vector trạng thái duy
+        nhất.
+  \item \textbf{GKT} (2019) \cite{nakagawa2019gkt} đưa quan hệ giữa các khái niệm trở
+        lại một cách tường minh bằng mạng nơ ron đồ thị: mỗi khái niệm có trạng thái
+        riêng, và mỗi lần tương tác sẽ lan truyền thông điệp sang các khái niệm liên
+        quan.
+  \item \textbf{AKT} (2020) \cite{ghosh2020akt} bỏ cấu trúc hồi quy để dùng cơ chế
+        chú ý có suy giảm theo khoảng cách, kết hợp với nhúng độ khó theo mô hình
+        Rasch \cite{rasch1960probabilistic} của lý thuyết ứng đáp câu hỏi.
+\end{itemize}
+
+Ba mô hình này thường được so sánh bằng cách \emph{đối chiếu con số công bố} giữa các bài báo khác nhau. Cách làm đó không đáng tin cậy: \citeauthor{liu2022pykt} \cite{liu2022pykt} chỉ ra rằng nhiều công bố về theo dõi tri thức trước đó dùng giao thức chia dữ liệu khác nhau, một số công trình bị rò rỉ dữ liệu, và phần lớn không tái lập được, nên chênh lệch AUC giữa hai bài báo có thể phản ánh giao thức đánh giá nhiều hơn là phản ánh kiến trúc.
+
+Điều còn thiếu, và cũng là lý do của đề tài này, là một so sánh \emph{có kiểm soát}: ba mô hình cùng chạy trên một đường ống tiền xử lý, một phép chia dữ liệu, một giao thức đánh giá và một cấu hình phần cứng, đồng thời báo cáo cả chất lượng dự đoán \emph{lẫn} chi phí tính toán, bởi trong triển khai thực tế hai đại lượng này luôn được cân nhắc cùng nhau.
 
 \section{Mục tiêu nghiên cứu}
 \label{sec:muc-tieu}
 
 \subsection{Mục tiêu tổng quát}
-% TODO: Hệ thống hóa cơ sở lý thuyết, triển khai thực nghiệm đánh giá đối sánh
-% hiệu năng (AUC, ACC) và độ phức tạp tính toán của DKT, GKT, AKT.
+
+Hệ thống hoá cơ sở lý thuyết của ba mô hình theo dõi tri thức tiêu biểu cho ba thế hệ kiến trúc là hồi quy, đồ thị và chú ý, sau đó đánh giá đối sánh chúng bằng thực nghiệm có kiểm soát trên bốn bộ dữ liệu chuẩn, theo cả hai trục \emph{chất lượng dự đoán} và \emph{chi phí tính toán}.
 
 \subsection{Mục tiêu cụ thể}
-% TODO: 3 mục tiêu cụ thể theo đề cương.
+
+\begin{enumerate}
+  \item \textbf{Cài đặt lại} DKT, GKT và AKT trên một khung làm việc thống nhất với
+        một hợp đồng giao diện chung, đồng thời xác nhận kết quả nằm trong khoảng đã
+        công bố ở những benchmark có số liệu tham chiếu.
+  \item \textbf{Đo đối sánh} các chỉ số AUC, ACC, RMSE cùng thời gian huấn luyện, bộ
+        nhớ GPU đỉnh và số lượng tham số trên bốn bộ dữ liệu, với nhiều seed và nhiều
+        fold, kèm kiểm định ý nghĩa thống kê cho những so sánh có đủ số lần chạy.
+  \item \textbf{Phân tích ba thí nghiệm biến thiên} nhằm trả lời ba câu hỏi nghiên
+        cứu ở Mục~\ref{sec:cau-hoi}, để kết luận không dừng lại ở ``mô hình nào tốt
+        hơn'' mà đi tới ``thành phần nào tạo ra khác biệt, và trong điều kiện dữ liệu
+        nào''.
+\end{enumerate}
 
 \section{Câu hỏi nghiên cứu}
 \label{sec:cau-hoi}
-% TODO: RQ1 (độ dài chuỗi), RQ2 (mật độ đồ thị tri thức), RQ3 (cơ chế chú ý).
+
+\begin{description}
+  \item[RQ1 về độ dài lịch sử.] Chất lượng của mỗi mô hình phụ thuộc thế nào vào
+        lượng lịch sử làm bài mà mô hình được phép đọc? Cụ thể, khi mở rộng cửa sổ
+        lịch sử thì mô hình nào thu được nhiều hơn, và độ chính xác thay đổi ra sao
+        theo vị trí của bước tương tác trong chuỗi?
+  \item[RQ2 về cấu trúc đồ thị tri thức.] Đồ thị khái niệm đóng góp bao nhiêu vào
+        chất lượng của GKT? Mật độ đồ thị cùng cách xây đồ thị ảnh hưởng thế nào tới
+        kết quả?
+  \item[RQ3 về cơ chế chú ý.] Trong hai đóng góp kiến trúc của AKT, gồm nhúng Rasch
+        và cơ chế chú ý đơn điệu có suy giảm theo khoảng cách, thành phần nào thực sự
+        tạo ra chất lượng, và điều đó thể hiện trên loại dữ liệu nào?
+\end{description}
 
 \section{Đối tượng và phạm vi nghiên cứu}
-\label{sec:pham-vi}
-% TODO: 3 mô hình, 4 bộ dữ liệu chuẩn; nêu rõ giới hạn (không đề xuất mô hình mới).
+\label{sec:pham-vi-nghien-cuu}
+
+\textbf{Đối tượng:} ba mô hình DKT, GKT, AKT cùng bốn bộ dữ liệu công khai
+ASSISTments2009, ASSISTments2017, Statics2011 và Junyi Academy.
+
+\textbf{Phạm vi và giới hạn} cần được nêu rõ ngay từ đầu:
+
+\begin{itemize}
+  \item Đề tài \emph{không} đề xuất mô hình mới. Đóng góp nằm ở thiết kế thực nghiệm
+        và ở phân tích, không nằm ở kiến trúc.
+  \item Đề tài so sánh ba mô hình \emph{ở cấu hình siêu tham số mà các tác giả công
+        bố}, chứ không ở cấu hình tối ưu nhất có thể của từng mô hình, bởi ngân sách
+        tính toán không đủ cho bất kỳ lần quét siêu tham số nào
+        (Mục~\ref{subsec:han-che-ngan-sach}).
+  \item Toàn bộ thực nghiệm chạy trên \emph{một} GPU laptop $4$~GB. Ràng buộc này tác
+        động rất không đều lên ba mô hình và đã buộc phải cắt giảm phạm vi ở một số ô
+        của ma trận thí nghiệm; toàn bộ phần cắt giảm được khai báo ở
+        Mục~\ref{sec:pham-vi-ma-tran} và được bàn ở
+        Mục~\ref{subsec:han-che-ngan-sach}.
+  \item Việc đánh giá hoàn toàn diễn ra \emph{ngoại tuyến} trên nhật ký tương tác đã
+        thu thập; đề tài không thực hiện thử nghiệm A/B trên hệ thống dạy học thực tế.
+\end{itemize}
 
 \section{Đóng góp của đề tài}
 \label{sec:dong-gop}
-% TODO: (1) Góc nhìn thực nghiệm về tiến hóa thuật toán KT 2015-2019-2020.
-%       (2) Khuyến nghị chọn mô hình theo đặc thù dữ liệu.
+
+\begin{enumerate}
+  \item \textbf{Một so sánh có kiểm soát ba thế hệ mô hình theo dõi tri thức} trên
+        cùng một đường ống, cùng một phép chia dữ liệu và cùng một cấu hình phần cứng,
+        gồm $306$ lượt huấn luyện, trong đó mọi con số trong báo cáo đều được sinh tự
+        động từ tệp kết quả.
+  \item \textbf{Kết luận phụ thuộc dữ liệu chứ không phải một bảng xếp hạng tuyệt
+        đối.} Mô hình AKT tốt hơn DKT trên cả bốn bộ dữ liệu, nhưng khoảng cách chênh
+        nhau \emph{mười sáu lần} giữa các bộ; RQ1 cho thấy phần lớn ưu thế đó chỉ xuất
+        hiện khi chuỗi tương tác đủ dài.
+  \item \textbf{Chi phí tính toán được xem như một kết quả chứ không phải một chú
+        thích.} Ba trục chi phí gồm số lượng tham số, thời gian và bộ nhớ xếp hạng ba
+        mô hình theo những thứ tự \emph{khác nhau}, nên một báo cáo chỉ chọn một trục
+        sẽ kết luận ngược với thực tế triển khai.
+  \item \textbf{Hai kết quả âm} mà chỉ thiết kế ablation ba bậc mới bộc lộ được: mật
+        độ đồ thị của GKT gần như không ảnh hưởng tới chất lượng, và thành phần
+        ``khoảng cách nhận biết ngữ cảnh'' của AKT không xứng với chi phí của nó, thậm
+        chí việc thay bằng khoảng cách vị trí thô còn cho kết quả tốt hơn trên một
+        benchmark.
+  \item \textbf{Khuyến nghị chọn mô hình theo đặc thù dữ liệu}
+        (Mục~\ref{sec:khuyen-nghi}), được phát biểu ở mức chặt chẽ đúng với dữ liệu đã
+        có chứ không suy rộng.
+\end{enumerate}
 
 \section{Bố cục báo cáo}
 \label{sec:bo-cuc}
-% TODO: Mô tả ngắn nội dung 5 chương.
+
+\textbf{Chương~\ref{ch:co-so-ly-thuyet}} phát biểu hình thức bài toán theo dõi tri thức, trình bày các phương pháp truyền thống gồm BKT cùng IRT và mô hình Rasch, rồi tới ba mô hình học sâu được so sánh, và kết thúc bằng khoảng trống nghiên cứu mà đề tài nhắm tới.
+\textbf{Chương~\ref{ch:phuong-phap}} mô tả bốn bộ dữ liệu, đường ống tiền xử lý, bốn cách xây đồ thị khái niệm, giao thức chia tập chống rò rỉ dữ liệu, các thước đo và thiết kế của ba thí nghiệm biến thiên.
+\textbf{Chương~\ref{ch:thuc-nghiem}} trình bày kết quả, gồm phạm vi ma trận thực nghiệm đã chạy, so sánh chính kèm kiểm định thống kê, chi phí tính toán và ba câu hỏi nghiên cứu.
+\textbf{Chương~\ref{ch:ket-luan}} thảo luận kết quả, đưa ra khuyến nghị chọn mô hình, nêu hạn chế của nghiên cứu và hướng phát triển.

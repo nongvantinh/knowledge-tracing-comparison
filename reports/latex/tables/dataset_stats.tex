@@ -4,6 +4,7 @@
   \caption{Thống kê mô tả bốn bộ dữ liệu sau tiền xử lý. Ba cột độ dài chuỗi tính trên chuỗi \emph{thật} của mỗi học sinh, trước khi cắt cửa sổ \texttt{max\_seq\_len}.}
   \label{tab:dataset-stats}
   \small
+  \resizebox{\textwidth}{!}{%
   \begin{tabular}{lrrrrrrrrr}
     \toprule
     & \multicolumn{4}{c}{Quy mô} & & \multicolumn{3}{c}{Độ dài chuỗi} & \\
@@ -16,6 +17,7 @@
     Junyi Academy$^{\dagger}$ & 191.874 & 25.853.389 & 722 & 2.835 & 0,8288 & 20 & 617 & 22.067 & 0,3261 \\
     \bottomrule
   \end{tabular}
+  }
   \par\vspace{2pt}
-  \footnotesize $^{\dagger}$ Bộ duy nhất kèm đồ thị tiền đề của chuyên gia.
+  \footnotesize $^{\dagger}$ Bộ duy nhất kèm đồ thị tiền đề của chuyên gia. Dòng này mô tả \emph{toàn bộ} benchmark; các thực nghiệm ở Chương~\ref{ch:thuc-nghiem} huấn luyện trên \emph{mẫu con lấy theo học sinh} ($15{.}477$ học sinh, $2{.}114{.}702$ tương tác, $695$ khái niệm) vì giới hạn bộ nhớ GPU, xem thêm Mục~\ref{sec:gioi-han-du-lieu}. Bảng~\ref{tab:lap-lai} so mẫu con với bản đầy đủ.
 \end{table}

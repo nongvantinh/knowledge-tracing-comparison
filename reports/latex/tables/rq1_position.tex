@@ -1,0 +1,32 @@
+% Sinh tự động bằng scripts/analyse_rq1.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{RQ1: AUC theo vị trí bước trong chuỗi, chấm lại từ checkpoint tốt nhất của mỗi lần chạy. AUC gộp không thể hiện được điều này: phần lớn bước trong phần lớn bộ dữ liệu là bước đầu chuỗi, nên một mô hình tốt ở 20 bước đầu và vô dụng sau 200 bước vẫn có AUC gộp đẹp. Cột $\Delta$ là đại lượng cần đọc. \textbf{Cảnh báo diễn giải:} ba dải không chứa cùng một nhóm học sinh, bởi dải cuối chỉ gồm những học sinh có lịch sử đạt tới $100$ bước, nên một mức sụt vừa có thể là mô hình suy giảm, vừa có thể là nhóm học sinh chuỗi dài vốn khó đoán hơn. Cột $n$ cho biết dải cuối dày hay mỏng.}
+  \label{tab:rq1-position}
+  \small
+  \begin{tabular}{lccccr}
+    \toprule
+    Mô hình & Bước 1--20 & Bước 21--100 & Bước 101--200 & $\Delta$(cuối$-$giữa) & $n$ dải cuối \\
+    \midrule
+    \multicolumn{6}{l}{\textit{ASSISTments2009}} \\
+    \quad DKT & 0,8123 & 0,8213 & 0,8236 & 0,0023 & 23.587 \\
+    \quad GKT & 0,8139 & 0,8266 & 0,8322 & 0,0056 & 23.587 \\
+    \quad AKT & 0,8072 & 0,8243 & 0,8307 & 0,0064 & 23.587 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{ASSISTments2017}} \\
+    \quad DKT & 0,6899 & 0,7216 & 0,7286 & 0,0070 & 87.908 \\
+    \quad GKT & 0,6999 & 0,7384 & 0,7488 & 0,0103 & 87.908 \\
+    \quad AKT & 0,7115 & 0,7432 & 0,7468 & 0,0036 & 87.908 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Statics2011}} \\
+    \quad DKT & 0,7557 & 0,7735 & 0,7437 & -0,0298 & 17.376 \\
+    \quad GKT & 0,7624 & 0,7784 & 0,7532 & -0,0251 & 17.376 \\
+    \quad AKT & 0,7903 & 0,8136 & 0,7974 & -0,0162 & 17.376 \\
+    \addlinespace
+    \multicolumn{6}{l}{\textit{Junyi Academy}} \\
+    \quad DKT & 0,7981 & 0,7921 & 0,7868 & -0,0053 & 153.169 \\
+    \quad AKT & 0,8066 & 0,8069 & 0,8040 & -0,0029 & 153.169 \\
+    \addlinespace
+    \bottomrule
+  \end{tabular}
+\end{table}

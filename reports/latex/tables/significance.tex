@@ -1,0 +1,19 @@
+% Sinh tự động bằng scripts/aggregate_results.py — không sửa tay.
+\begin{table}[htbp]
+  \centering
+  \caption{Kiểm định cặp đôi AKT so với DKT, ghép cặp theo $(\text{seed}, \text{fold})$ nên mỗi cặp dùng đúng cùng một tập kiểm tra. Cột $\Delta$ là AUC của AKT trừ AUC của DKT. Giá trị $p$ đã hiệu chỉnh Holm qua bốn bộ dữ liệu, và lấy giá trị xấu hơn trong hai kiểm định, nên một kết luận phải trụ được qua cả hai. Các so sánh có GKT không được kiểm định: mỗi ô GKT chỉ có $3$ cặp trên một seed duy nhất (Mục~\ref{sec:pham-vi-ma-tran}). $d_z$ là mức chênh trung bình tính theo đơn vị độ phân tán của chính nó, và cột này tách \emph{có thật} khỏi \emph{lớn}, điều mà giá trị $p$ một mình không làm được.}
+  \label{tab:significance}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccccc}
+    \toprule
+    Bộ dữ liệu & $\Delta$AUC & AKT thắng & $d_z$ & $p$ (t-test) & $p$ (Wilcoxon) & $p$ (Holm) & Ý nghĩa \\
+    \midrule
+    ASSISTments2009 & 0,0028 & 13/15 & 1,21 & 0,0003 & 0,0009 & 0,0009 & có \\
+    ASSISTments2017 & 0,0199 & 15/15 & 19,06 & $<$0,0001 & $<$0,0001 & 0,0002 & có \\
+    Statics2011 & 0,0455 & 15/15 & 10,11 & $<$0,0001 & $<$0,0001 & 0,0002 & có \\
+    Junyi Academy & 0,0146 & 15/15 & 17,50 & $<$0,0001 & $<$0,0001 & 0,0002 & có \\
+    \bottomrule
+  \end{tabular}
+  }
+\end{table}

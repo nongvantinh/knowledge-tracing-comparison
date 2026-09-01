@@ -7,178 +7,550 @@
 
 \section{Thiết kế nghiên cứu tổng thể}
 \label{sec:thiet-ke}
-% TODO: Sơ đồ pipeline: dữ liệu thô -> tiền xử lý -> chia tập theo học sinh
-%       -> huấn luyện 3 mô hình -> đánh giá AUC/ACC + chi phí -> phân tích RQ1-3.
-% \begin{figure}[H] \centering
-%   \includegraphics[width=\textwidth]{pipeline.pdf}
-%   \caption{Đường ống thực nghiệm tổng thể của đề tài.}
-%   \label{fig:pipeline}
-% \end{figure}
+Nghiên cứu này là một \emph{thực nghiệm so sánh có kiểm soát}. Biến độc lập duy nhất là
+kiến trúc mô hình, còn mọi yếu tố khác gồm dữ liệu, quy trình tiền xử lý, phép chia dữ
+liệu, thước đo và phần cứng đều được giữ cố định. Đường ống thực nghiệm gồm sáu bước
+tuần tự (Hình~\ref{fig:duong-ong}):
+
+\begin{enumerate}
+  \item \textbf{Nạp dữ liệu thô} về một khung dữ liệu chuẩn sáu cột
+        (\code{learner\_id}, \code{concept\_id}, \code{question\_id},
+        \code{correct}, \code{timestamp}, \code{order}), do
+        \code{src/data/loader.py} thực hiện. Mỗi bộ dữ liệu có một
+        \code{DatasetSpec} khai báo riêng các đặc thù định dạng của nó.
+  \item \textbf{Tiền xử lý} thành chuỗi tương tác theo từng người học
+        (Mục~\ref{sec:tien-xu-ly}).
+  \item \textbf{Chia tập theo người học} và sinh $5$ fold
+        (Mục~\ref{sec:chia-tap}). Phép chia được thực hiện \emph{một lần} và lưu
+        ra tệp, nên ba mô hình đọc đúng cùng một phân hoạch.
+  \item \textbf{Dựng đồ thị khái niệm} cho GKT (Mục~\ref{sec:do-thi}).
+  \item \textbf{Huấn luyện} ba mô hình qua một vòng lặp huấn luyện dùng chung
+        (Mục~\ref{sec:cai-dat}), với nhiều seed và nhiều fold.
+  \item \textbf{Đánh giá và phân tích}: AUC/ACC/RMSE cùng chi phí tính toán
+        (Mục~\ref{sec:thuoc-do}), rồi ba thí nghiệm biến thiên
+        (Mục~\ref{sec:thiet-ke-ablation}).
+\end{enumerate}
+
+Điểm cần nhấn mạnh là bước 3 nằm \emph{trước} bước 5 và kết quả của bước này được ghi
+ra đĩa. Nếu phép chia được sinh lại trong quá trình huấn luyện thì mỗi mô hình sẽ nhận
+một phân hoạch khác nhau và toàn bộ phép so sánh mất ý nghĩa, kể cả khi cùng dùng một
+giá trị seed, bởi thứ tự gọi bộ sinh số giả ngẫu nhiên khác nhau giữa các mô hình.
+
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[length=2mm]},
+      font=\small,
+      pstep/.style = {draw, rounded corners=2pt, align=center, font=\scriptsize,
+                      text width=27mm, minimum height=11mm, inner sep=1.5mm},
+      data/.style  = {pstep, fill=black!5},
+      proc/.style  = {pstep, fill=blue!10},
+      model/.style = {draw, rounded corners=2pt, fill=orange!20, font=\scriptsize,
+                      text width=13mm, align=center, minimum height=7mm},
+      outp/.style  = {pstep, fill=green!12},
+      file/.style  = {font=\scriptsize\ttfamily, text=black!60},
+    ]
+    % ---- hàng 1: dữ liệu -------------------------------------------------
+    \node[data] (raw)   at (0,0)    {\textbf{1. Nạp dữ liệu thô}\\ khung chuẩn 6 cột};
+    \node[proc] (pre)   at (3.6,0)  {\textbf{2. Tiền xử lý}\\ chuỗi theo người học,\\ cắt cửa sổ $L = 200$};
+    \node[proc] (split) at (7.2,0)  {\textbf{3. Chia theo người học}\\ $80/20$ + $5$ fold};
+    \node[proc] (graph) at (10.8,0) {\textbf{4. Dựng đồ thị}\\ dense / transition /\\ prerequisite};
+
+    % ---- hàng 2: huấn luyện & đánh giá -----------------------------------
+    \node[model] (dkt) at (1.4,-3.0) {DKT};
+    \node[model] (gkt) at (3.8,-3.0) {GKT};
+    \node[model] (akt) at (6.2,-3.0) {AKT};
+    \node[font=\scriptsize, align=center] (trainlbl) at (3.8,-4.1)
+      {\textbf{5. Vòng lặp huấn luyện dùng chung}\\
+       cùng hàm mất mát, cùng early stopping, cùng profiler};
+    \begin{scope}[on background layer]
+      \node[draw, rounded corners=3pt, fill=black!3,
+            fit=(dkt)(akt)(trainlbl), inner sep=2.5mm] (train) {};
+    \end{scope}
+
+    \node[outp] (eval) at (10.8,-3.3)
+      {\textbf{6. Đánh giá}\\ AUC / ACC / RMSE\\ + giây, VRAM, tham số};
+
+    % ---- luồng -----------------------------------------------------------
+    \draw[->] (raw)   -- (pre);
+    \draw[->] (pre)   -- (split);
+    \draw[->] (split) -- (graph);
+    \draw[->] (split.south) to[out=270, in=90] (train.north);
+    \draw[->] (graph.south) to[out=270, in=45]
+      node[midway, right=1mm, font=\scriptsize] {chỉ GKT} (train.north east);
+    \draw[->] (train.east) -- (eval.west);
+
+    \node[file, below=1.5mm of split, xshift=12mm] {splits.json};
+    \node[file, below=1.5mm of eval]  {metrics.json};
+  \end{tikzpicture}
+  \caption[Đường ống thực nghiệm]{Đường ống thực nghiệm gồm sáu bước. Điểm mấu chốt là
+  bước~3 nằm \emph{trước} bước~5 và kết quả của nó được ghi ra tệp, nhờ đó ba mô hình
+  đọc đúng cùng một phân hoạch thay vì mỗi mô hình tự chia lại; kể cả khi dùng cùng một
+  giá trị seed, thứ tự gọi bộ sinh số giả ngẫu nhiên vẫn khác nhau giữa các mô hình.
+  Bước~4 chỉ có GKT dùng tới.}
+  \label{fig:duong-ong}
+\end{figure}
 
 \section{Bộ dữ liệu}
 \label{sec:du-lieu}
 
 \subsection{Mô tả các bộ dữ liệu}
-% TODO: ASSISTments2009 (skill-builder), ASSISTments2017, Statics2011, Junyi Academy.
-% Nêu nguồn gốc, giấy phép, đặc điểm nổi bật và lý do chọn từng bộ.
+Bốn bộ dữ liệu được chọn nhằm \emph{trải rộng} các chiều mà ba câu hỏi nghiên cứu quan
+tâm, bao gồm độ dài chuỗi, số lượng khái niệm, mức cân bằng nhãn và sự tồn tại của đồ
+thị chuyên gia, chứ không nhằm chọn ra bốn bộ dữ liệu phổ biến nhất.
+
+\begin{description}
+  \item[ASSISTments2009 (skill-builder).] Nhật ký tương tác của nền tảng gia sư
+        ASSISTments \cite{feng2009assistments}, bản ``corrected''. Đây là benchmark
+        theo dõi tri thức được dùng nhiều nhất, nên bắt buộc phải có để đối chiếu với
+        số liệu công bố. Đặc điểm đáng chú ý của bộ này là có rất nhiều câu hỏi
+        ($17{.}751$) trên rất ít khái niệm ($123$), tức \emph{ít lượt trả lời trên mỗi
+        câu hỏi}, và đó là điều kiện bất lợi cho nhúng Rasch cũng là một biến quan
+        trọng của RQ3.
+  \item[ASSISTments2017.] Bộ dữ liệu của cuộc thi khai phá dữ liệu ASSISTments năm
+        2017. Bộ này được chọn vì hai đặc điểm đối lập với bộ dữ liệu năm 2009: chuỗi
+        tương tác \emph{dài} (trung vị $441$) và nhãn \emph{lệch về phía trả lời sai}
+        (tỷ lệ đúng $0{,}3727$, thấp nhất trong bốn bộ). Đây cũng là bộ duy nhất mà mức
+        cơ sở đoán theo đa số nằm dưới $0{,}5$.
+  \item[Statics2011.] Khoá tĩnh học kỹ thuật, được phân phối qua CMU DataShop
+        \cite{stamper2011datashop}. Bộ này được chọn vì có chuỗi tương tác \emph{rất
+        dài} (trung vị $634$) trên rất ít người học ($333$): đây là bộ duy nhất mà gần
+        như mọi tương tác đều nằm ngoài cửa sổ $50$ bước, tức bộ duy nhất mà phép đo
+        của RQ1 tách được khỏi hiệu ứng lựa chọn mẫu (Mục~\ref{sec:rq1}). Giới hạn về
+        nguồn gốc bản phân phối được nêu ở Mục~\ref{sec:gioi-han-du-lieu}.
+  \item[Junyi Academy.] Nhật ký tương tác của nền tảng học trực tuyến Junyi
+        \cite{chang2015junyi}, DataShop \#1198. Bộ này được chọn vì \emph{ba} lý do:
+        quy mô lớn nhất ($25{,}9$ triệu tương tác); số lượng khái niệm lớn nhất
+        ($722$, tức điều kiện khắc nghiệt nhất cho số hạng bộ nhớ $O(C)$ của GKT); và
+        trên hết, đây là bộ \textbf{duy nhất} kèm theo đồ thị tiền đề do chuyên gia
+        biên soạn, nghĩa là bộ duy nhất trả lời được nhánh \emph{prerequisite} của
+        RQ2.
+\end{description}
+
+Cả bốn bộ dữ liệu đều được công khai cho mục đích nghiên cứu; trong đó ba bộ yêu cầu
+đăng ký hoặc có tài khoản DataShop trước khi tải về
+(Mục~\ref{sec:gioi-han-du-lieu}).
 
 \subsection{Thống kê mô tả}
 
-Bảng~\ref{tab:dataset-stats} được sinh tự động từ \texttt{data/processed/} bằng
-\texttt{scripts/make\_dataset\_table.py}; không nhập số liệu bằng tay, nên bảng không
-thể lệch khỏi dữ liệu thực tế. Ba cột độ dài chuỗi tính trên chuỗi \emph{thật} của mỗi
-học sinh --- tức là trước khi cắt cửa sổ \texttt{max\_seq\_len} --- vì đó mới là đại
-lượng mà RQ1 đo.
+Bảng~\ref{tab:dataset-stats} được sinh tự động từ thư mục \texttt{data/processed/} bằng
+lệnh \texttt{make\_dataset\_}\allowbreak\texttt{table.py} nằm trong thư mục
+\texttt{scripts/}. Không có số liệu nào được
+nhập bằng tay, nên bảng không thể lệch khỏi dữ liệu thực tế. Ba cột độ dài chuỗi được
+tính trên chuỗi \emph{thật} của mỗi học sinh, nghĩa là tính trước khi cắt cửa sổ
+\texttt{max\_seq\_len}, bởi đó mới là đại lượng mà RQ1 đo lường.
 
 \input{tables/dataset_stats}
 
-Hai điểm cần lưu ý khi đọc bảng. Thứ nhất, tỉ lệ đúng trải từ $0{,}3727$ đến $0{,}8288$,
-nên \emph{độ chính xác tuyệt đối không so sánh chéo được giữa các bộ}: trên Junyi, một
-bộ phân loại luôn đoán ``đúng'' đã đạt $0{,}8288$ mà không học gì. AUC vì vậy là thước
-đo chính, và mọi bảng ACC phải in kèm mức cơ sở đoán-theo-đa-số của bộ tương ứng. Thứ
-hai, Junyi có phân bố độ dài \emph{lệch} chứ không \emph{dài}: trung vị $20$ nhưng cực
-đại $22{.}067$, nên trung bình không mô tả đúng nhóm học sinh nào và RQ1 trên bộ này
-phải phân tích theo phân vị.
+Có hai điểm cần lưu ý khi đọc bảng. Thứ nhất, tỷ lệ trả lời đúng trải từ $0{,}3727$ đến
+$0{,}8288$, nên \emph{độ chính xác tuyệt đối không so sánh chéo được giữa các bộ dữ
+liệu}: trên bộ Junyi, một bộ phân loại luôn đoán ``đúng'' đã đạt $0{,}8288$ mà không cần
+học gì. Vì vậy AUC được chọn làm thước đo chính, và mọi bảng ACC đều phải in kèm mức cơ
+sở đoán theo đa số của bộ dữ liệu tương ứng. Thứ hai, bộ Junyi có phân bố độ dài
+\emph{lệch} chứ không phải \emph{dài}: trung vị chỉ là $20$ nhưng cực đại lên tới
+$22{.}067$, nên giá trị trung bình không mô tả đúng nhóm học sinh nào và RQ1 trên bộ này
+phải được phân tích theo phân vị. Hình~\ref{fig:do-dai-chuoi} cho thấy khoảng cách giữa
+hai thái cực: ASSISTments2009 và Statics2011 chênh nhau khoảng $25$ lần ở trung vị độ
+dài chuỗi.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_assist2009_sequence_length.pdf}
+    \caption{ASSISTments2009, trung vị $26$}
+  \end{subfigure}\\[2mm]
+  \begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_statics2011_sequence_length.pdf}
+    \caption{Statics2011, trung vị $634$}
+  \end{subfigure}
+  \caption[Phân bố độ dài chuỗi trên hai bộ tương phản nhất]{Phân bố độ dài chuỗi trên
+  hai bộ dữ liệu tương phản nhất, kèm theo các ngưỡng \code{max\_seq\_len} được quét ở
+  RQ1 (đường đứt nét). Đây là lý do RQ1 phải được đọc theo từng bộ dữ liệu chứ không đọc
+  gộp: trên ASSISTments2009, cửa sổ $50$ bước đã chứa trọn chuỗi của đa số học sinh, nên
+  việc rút ngắn cửa sổ hầu như không lấy đi thông tin nào; còn trên Statics2011 thì gần
+  như mọi tương tác đều nằm ngoài cửa sổ đó. Vì vậy, một kết quả dạng ``rút ngắn cửa sổ
+  không làm giảm AUC'' mang ý nghĩa hoàn toàn khác nhau trên hai bộ dữ liệu này.}
+  \label{fig:do-dai-chuoi}
+\end{figure}
 
 \subsection{Giới hạn dữ liệu thực nghiệm}
 \label{sec:gioi-han-du-lieu}
 
-Tính đến 20/08/2026, cả bốn bộ dữ liệu đã được tải, tiền xử lý và dựng đồ thị khái
-niệm trong repository. Ba trong bốn bộ yêu cầu thao tác thủ công (form đăng ký hoặc
-tài khoản CMU DataShop); hướng dẫn chi tiết nằm tại \texttt{data/raw/README.md} và
-lệnh \texttt{scripts/download\_data.py --check}. Bốn giới hạn dưới đây phải được
-tính đến khi đọc mọi kết quả ở Chương~\ref{ch:thuc-nghiem}.
+Tính đến ngày 20 tháng 8 năm 2026, cả bốn bộ dữ liệu đều đã được tải về, tiền xử lý và
+dựng đồ thị khái niệm trong kho lưu trữ mã nguồn. Ba trong bốn bộ yêu cầu thao tác thủ
+công, cụ thể là điền biểu mẫu đăng ký hoặc dùng tài khoản CMU DataShop; hướng dẫn chi
+tiết nằm tại \texttt{data/raw/README.md} cùng lệnh
+\texttt{scripts/download\_data.py --check}. Bốn giới hạn dưới đây phải được tính đến khi
+đọc mọi kết quả ở Chương~\ref{ch:thuc-nghiem}.
 
 \begin{itemize}
-  \item \textbf{Thư viện pyKT} liệt kê link gốc của từng benchmark, \emph{không} phân
-        phối file CSV thô. Google Drive trong README pyKT chỉ chứa kết quả tinh chỉnh
-        siêu tham số, không phải dữ liệu gốc.
-  \item \textbf{Junyi Academy} (DataShop \#1198) \emph{không} nằm trong bộ sưu tập dataset
-        của pyKT. Do đó, phần tái hiện kết quả công bố ở Giai đoạn~2 chỉ đối chiếu được
-        trên \texttt{ASSISTments2009}, \texttt{ASSISTments2017} và \texttt{Statics2011};
-        vai trò của Junyi trong nghiên cứu này là khác --- đây là bộ \emph{duy nhất}
-        có đồ thị tiền đề do chuyên gia biên soạn, tức là bộ duy nhất trả lời được
-        nhánh \emph{prerequisite} của RQ2.
-  \item \textbf{\texttt{Statics2011} hiện dùng bản phân phối cộng đồng} ở định dạng
-        triplet DKT, không phải bản export chính thức từ DataShop: bản này đã qua tiền
-        xử lý của bên thứ ba, không có mã học sinh gốc, và thiếu khoảng $2{,}9\%$ tương
-        tác so với con số $194{.}947$ trong tài liệu. Pipeline ghép lại hai tệp
-        train/test rồi tự chia theo giao thức chung để mọi bộ đi qua đúng một quy trình.
-  \item \textbf{Quy mô Junyi vượt phần cứng thực nghiệm.} Bản đầy đủ có
-        $25{.}853{.}389$ tương tác của $191{.}874$ học sinh; GPU sử dụng trong nghiên
-        cứu có $4$~GB bộ nhớ. Các thực nghiệm vì vậy chạy trên \emph{mẫu con lấy theo
-        học sinh} --- không lấy mẫu theo tương tác, vì bỏ bớt tương tác lẻ sẽ rút ngắn
-        mọi chuỗi và làm sai lệch đúng biến mà RQ1 đo. Tỉ lệ lấy mẫu được ghi trong
-        \texttt{meta.json} và công bố kèm mọi bảng kết quả trên bộ này.
+  \item \textbf{Thư viện pyKT} chỉ liệt kê đường dẫn gốc của từng benchmark và
+        \emph{không} phân phối tệp CSV thô. Thư mục Google Drive nêu trong README của
+        pyKT chỉ chứa kết quả tinh chỉnh siêu tham số chứ không chứa dữ liệu gốc.
+  \item \textbf{Junyi Academy} (DataShop \#1198) \emph{không} nằm trong bộ sưu tập dữ
+        liệu của pyKT. Do đó, phần tái hiện kết quả công bố ở Giai đoạn~2 chỉ đối chiếu
+        được trên \texttt{ASSISTments2009}, \texttt{ASSISTments2017} và
+        \texttt{Statics2011}. Vai trò của Junyi trong nghiên cứu này là khác: đây là bộ
+        \emph{duy nhất} có đồ thị tiền đề do chuyên gia biên soạn, tức bộ duy nhất trả
+        lời được nhánh \emph{prerequisite} của RQ2.
+  \item \textbf{Bộ \texttt{Statics2011} hiện dùng bản phân phối của cộng đồng} ở định
+        dạng triplet DKT chứ không phải bản export chính thức từ DataShop: bản này đã
+        qua tiền xử lý của bên thứ ba, không còn mã định danh học sinh gốc, và thiếu
+        khoảng $2{,}9\%$ số tương tác so với con số $194{.}947$ nêu trong tài liệu. Đường
+        ống xử lý ghép lại hai tệp huấn luyện và kiểm tra rồi tự chia theo giao thức
+        chung, để mọi bộ dữ liệu đều đi qua đúng một quy trình.
+  \item \textbf{Quy mô của Junyi vượt quá phần cứng thực nghiệm.} Bản đầy đủ có
+        $25{.}853{.}389$ tương tác của $191{.}874$ học sinh, trong khi GPU sử dụng trong
+        nghiên cứu chỉ có $4$~GB bộ nhớ. Vì vậy, các thực nghiệm chạy trên \emph{mẫu con
+        lấy theo học sinh} chứ không lấy mẫu theo tương tác, bởi việc bỏ bớt các tương
+        tác lẻ sẽ rút ngắn mọi chuỗi và làm sai lệch đúng biến mà RQ1 đo. Tỷ lệ lấy mẫu
+        được ghi trong tệp \texttt{meta.json} và được công bố kèm mọi bảng kết quả trên
+        bộ dữ liệu này.
 \end{itemize}
 
 \subsection{Ba quyết định tiền xử lý riêng của Junyi Academy}
 \label{sec:junyi-tien-xu-ly}
 
-Junyi khác ba bộ còn lại ở dạng định danh, nên ba quyết định sau được ghi lại để bảo
-đảm tái lập (cài đặt tại \texttt{src/data/loader.py}):
+Bộ Junyi khác ba bộ còn lại ở dạng định danh, nên ba quyết định sau đây được ghi lại để
+bảo đảm khả năng tái lập (cài đặt tại \texttt{src/data/loader.py}):
 
 \begin{enumerate}
-  \item \textbf{Không tách khái niệm theo dấu gạch dưới.} Mã khái niệm của Junyi là
-        \emph{tên bài tập} (\texttt{telling\_time\_0.5}, \texttt{multiplication\_1}),
-        trong khi \texttt{ASSISTments2009} mã hoá bài tập nhiều kỹ năng thành chuỗi
-        \texttt{skill1\_skill2}. Áp quy tắc tách của bộ sau vào bộ trước sẽ bịa ra hàng
-        chục khái niệm không tồn tại. Quy tắc này nay là thuộc tính khai báo riêng của
-        từng bộ, và chỉ \texttt{ASSISTments2009} bật nó.
-  \item \textbf{Câu hỏi được định nghĩa là \texttt{exercise--problem\_type}.} Log của
-        Junyi không có cột mã câu hỏi riêng: \texttt{exercise} là khái niệm, còn
-        \texttt{problem\_type} là mẫu đề học sinh gặp bên trong bài tập đó. Ghép hai
-        trường cho $2{.}835$ câu hỏi trên $722$ khái niệm, đủ mịn để nhúng Rasch của
-        AKT có tham số độ khó riêng. Khoảng $44\%$ số dòng mang giá trị giữ chỗ
-        \texttt{0}; những dòng đó giữ nguyên tên bài tập thay vì sinh ra một mã câu hỏi
-        giả.
-  \item \textbf{Đọc theo lô hai triệu dòng.} Log gốc là $2{,}5$~GB $/$ $25{.}925{.}992$
-        dòng; đọc một lần chiếm hơn $10$~GB RAM. Rút gọn từng lô về sáu cột chuẩn trước
-        khi đọc lô kế tiếp giữ đỉnh bộ nhớ ở $4{,}7$~GB và tổng thời gian tiền xử lý ở
-        $4$~phút~$56$~giây.
+  \item \textbf{Không tách khái niệm theo dấu gạch dưới.} Mã khái niệm của Junyi chính
+        là \emph{tên bài tập} (\texttt{telling\_time\_0.5},
+        \texttt{multiplication\_1}), trong khi \texttt{ASSISTments2009} lại mã hoá bài
+        tập đa kỹ năng thành chuỗi \texttt{skill1\_skill2}. Việc áp quy tắc tách của bộ
+        sau vào bộ trước sẽ sinh ra hàng chục khái niệm không tồn tại. Quy tắc này hiện
+        là thuộc tính khai báo riêng của từng bộ dữ liệu, và chỉ
+        \texttt{ASSISTments2009} bật nó.
+  \item \textbf{Câu hỏi được định nghĩa bằng cách ghép hai trường \texttt{exercise} và
+        \texttt{problem\_type}.} Nhật ký của Junyi không có cột mã câu hỏi riêng, trong
+        đó \texttt{exercise} là khái niệm còn \texttt{problem\_type} là mẫu đề mà học
+        sinh gặp bên trong bài tập đó. Phép ghép hai trường này cho $2{.}835$ câu hỏi
+        trên $722$ khái niệm, đủ mịn để nhúng Rasch của AKT có tham số độ khó riêng.
+        Khoảng $44\%$ số dòng mang giá trị giữ chỗ \texttt{0}; những dòng đó giữ nguyên
+        tên bài tập thay vì sinh ra một mã câu hỏi giả.
+  \item \textbf{Đọc theo từng lô hai triệu dòng.} Nhật ký gốc có dung lượng $2{,}5$~GB
+        với $25{.}925{.}992$ dòng, nên đọc một lần sẽ chiếm hơn $10$~GB RAM. Việc rút
+        gọn từng lô về sáu cột chuẩn trước khi đọc lô kế tiếp giữ đỉnh bộ nhớ ở mức
+        $4{,}7$~GB và tổng thời gian tiền xử lý ở mức $4$~phút~$56$~giây.
 \end{enumerate}
 
 \section{Tiền xử lý dữ liệu}
 \label{sec:tien-xu-ly}
-% TODO: Làm sạch (loại bản ghi thiếu nhãn, trùng lặp), gộp multi-skill,
-% đánh chỉ số lại khái niệm/câu hỏi, cắt/đệm chuỗi với max_seq_len = 200,
-% tuân thủ quy ước của pyKT để tránh rò rỉ dữ liệu.
+Phần cài đặt nằm tại \code{src/data/preprocessor.py}, gồm năm bước theo đúng thứ tự
+sau:
+
+\begin{enumerate}
+  \item \textbf{Loại bỏ các bản ghi không có nhãn khái niệm.} Bộ ASSISTments2009 có
+        nhiều tương tác với trường \code{skill\_id} rỗng. Việc giữ lại các bản ghi này
+        buộc phải tạo ra một khái niệm ``không rõ'' mang tính nhân tạo mà mô hình sẽ học
+        cách dự đoán, tức một tín hiệu không tồn tại trong thực tế.
+  \item \textbf{Tách câu hỏi đa kỹ năng thành nhiều tương tác} thay vì gộp lại. Bản
+        năm 2009 mã hoá nhiều kỹ năng thành chuỗi \code{skill1\_skill2}; mỗi kỹ năng
+        được phát ra thành một tương tác riêng và giữ nguyên thứ tự. Đây là quy ước của
+        pyKT \cite{liu2022pykt} và cũng là điều GKT cần, bởi mỗi khái niệm phải là một
+        đỉnh riêng của đồ thị. Quy tắc tách là \emph{thuộc tính khai báo của từng bộ dữ
+        liệu} và \textbf{chỉ} ASSISTments2009 bật nó, với lý do nêu tại
+        Mục~\ref{sec:junyi-tien-xu-ly}.
+  \item \textbf{Đánh chỉ số lại} khái niệm và câu hỏi thành các số nguyên liên tiếp
+        bắt đầu từ $0$ sau khi đã lọc, nhằm bảo đảm kích thước bảng nhúng khớp đúng với
+        số đơn vị thực sự xuất hiện.
+  \item \textbf{Dựng chuỗi theo từng người học} và sắp xếp theo thời gian. Người học
+        có số tương tác dưới ngưỡng \code{min\_seq\_len} $= 3$ bị loại, bởi không thể
+        đánh giá dự đoán bước kế tiếp trên một chuỗi ngắn hơn mức đó.
+  \item \textbf{Cắt chuỗi dài thành nhiều cửa sổ thay vì cắt bỏ phần đuôi.} Một người
+        học có $900$ tương tác sẽ trở thành nhiều cửa sổ \code{max\_seq\_len} $= 200$
+        liên tiếp chứ không bị mất phần đuôi. Đây là quyết định có ảnh hưởng trực tiếp
+        tới RQ1: nếu cắt bỏ phần đuôi thì phép đo ``chất lượng theo độ dài chuỗi'' sẽ đo
+        chính bước tiền xử lý của nghiên cứu thay vì đo mô hình. Các cửa sổ được đệm về
+        cùng độ dài, và mọi thước đo chỉ tính trên các bước \emph{thực}, không tính các
+        bước đệm.
+\end{enumerate}
+
+Đầu ra của mỗi bộ dữ liệu là một thư mục trong \code{data/processed/} chứa các mảng
+chuỗi, tệp phép chia, các đồ thị khái niệm và một tệp \code{meta.json} ghi lại toàn bộ
+tham số tiền xử lý, kể cả tỷ lệ lấy mẫu của bộ Junyi.
 
 \section{Xây dựng đồ thị khái niệm cho GKT}
 \label{sec:do-thi}
-% TODO: Bon phuong an - xem bang duoi va docs/notes/dataset_comparison.md muc 4.
-% Dinh nghia mat do do thi: rho = |E| / |V|^2.
+GKT nhận ma trận kề $A$ như một \emph{đầu vào} chứ không phải tham số học được
+(Mục~\ref{sec:gkt}), nên cách xây đồ thị chính là một biến thiết kế. \textbf{Mật độ đồ
+thị} được định nghĩa như sau
+\begin{equation}
+  \rho \;=\; \frac{|E|}{|V|^2},
+  \label{eq:mat-do}
+\end{equation}
+trong đó $\rho$ nhận giá trị $1$ khi mọi cặp khái niệm đều được nối và tiến về $0$ khi
+đồ thị càng thưa.
 
-Bốn biến thể đồ thị được dựng cho GKT. Hai biến thể đầu áp dụng cho cả bốn bộ dữ liệu;
-hai biến thể sau chỉ tồn tại trên Junyi Academy, vì đây là bộ duy nhất kèm theo tri thức
-tiền đề của chuyên gia.
+Bốn biến thể đồ thị được dựng cho GKT. Hai biến thể đầu áp dụng cho cả bốn bộ dữ liệu,
+còn hai biến thể sau chỉ tồn tại trên Junyi Academy vì đây là bộ duy nhất kèm theo tri
+thức tiền đề của chuyên gia.
 
 \begin{itemize}
-  \item \emph{dense} --- nối mọi cặp khái niệm. Nhóm đối chứng ``không có cấu trúc'':
-        cho biết bao nhiêu phần lợi thế của GKT đến từ bản thân cơ chế truyền thông điệp
-        chứ không từ quan hệ cụ thể được mã hoá.
-  \item \emph{transition} --- ước lượng $P(\text{kế tiếp} = j \mid \text{hiện tại} = i)$
-        từ các cặp tương tác liên tiếp của cùng một học sinh. Đây là phương án mà GKT gốc
-        đề xuất khi không có đồ thị chuyên gia, và là phương án duy nhất khả dụng cho
-        \texttt{ASSISTments} và \texttt{Statics2011}.
-  \item \emph{prerequisite} --- \textbf{bản đồ tri thức} của nền tảng Junyi
-        (\texttt{junyi\_Exercise\_table.csv}, cột \texttt{prerequisites}), nêu bài tập cha
-        mà học sinh cần thành thạo trước. Phủ $742/837$ bài tập; cạnh hướng từ bài tiên
-        quyết sang bài phụ thuộc, không có trọng số.
-  \item \emph{prerequisite\_annotated} --- \textbf{gán nhãn đám đông}
-        (\texttt{relationship\_annotation\_\{training,testing\}.csv}): $1{.}954$ cặp bài
-        tập được chấm trên thang ý kiến $1$--$9$, quy về $[0, 1]$ trước khi lọc ngưỡng.
-        Phủ hẹp hơn ($369$ bài tập) nhưng có trọng số liên tục. Cả hai tệp được gộp:
-        phép chia train/test của chúng thuộc về bài toán \emph{dự đoán quan hệ bài tập}
-        của bài báo gốc, còn ở đây các nhãn là \emph{đầu vào} chứ không phải nhãn học,
-        nên giữ lại một nửa chỉ làm đồ thị thưa đi. Một nghiên cứu về sau muốn \emph{học}
-        đồ thị rồi chấm điểm dựa trên các nhãn này bắt buộc phải khôi phục phép chia.
+  \item \emph{dense}: nối mọi cặp khái niệm. Đây là nhóm đối chứng ``không có cấu
+        trúc'', cho biết bao nhiêu phần lợi thế của GKT đến từ bản thân cơ chế truyền
+        thông điệp chứ không đến từ quan hệ cụ thể được mã hoá.
+  \item \emph{transition}: ước lượng $P(\text{kế tiếp} = j \mid \text{hiện tại} = i)$ từ
+        các cặp tương tác liên tiếp của cùng một học sinh. Đây là phương án mà bài báo
+        GKT gốc đề xuất khi không có đồ thị chuyên gia, và cũng là phương án duy nhất
+        khả dụng cho \texttt{ASSISTments} và \texttt{Statics2011}.
+  \item \emph{prerequisite}: \textbf{bản đồ tri thức} của nền tảng Junyi
+        (\texttt{junyi\_Exercise\_table.csv}, cột \texttt{prerequisites}), nêu rõ bài tập
+        cha mà học sinh cần thành thạo trước. Đồ thị này phủ $742/837$ bài tập, có cạnh
+        hướng từ bài tiên quyết sang bài phụ thuộc và không mang trọng số.
+  \item \emph{prerequisite\_annotated}: \textbf{gán nhãn đám đông}
+        (\texttt{relationship\_annotation\_}\allowbreak\texttt{\{training,testing\}.csv}),
+        trong đó $1{.}954$ cặp bài tập được chấm trên thang ý kiến từ $1$ đến $9$, rồi
+        quy về đoạn $[0, 1]$ trước khi lọc ngưỡng. Đồ thị này có độ phủ hẹp hơn ($369$
+        bài tập) nhưng mang trọng số liên tục. Cả hai tệp được gộp lại, bởi phép chia
+        tập huấn luyện và tập kiểm tra của chúng thuộc về bài toán \emph{dự đoán quan hệ
+        bài tập} trong bài báo gốc, còn ở đây các nhãn giữ vai trò \emph{đầu vào} chứ
+        không phải nhãn cần học, nên nếu chỉ giữ lại một nửa thì đồ thị sẽ thưa đi mà
+        không mang lại lợi ích nào. Một nghiên cứu về sau nếu muốn \emph{học} đồ thị rồi
+        chấm điểm dựa trên các nhãn này thì bắt buộc phải khôi phục phép chia đó.
 \end{itemize}
 
-Hai nguồn tiền đề khác nhau cả về độ phủ lẫn hình dạng trọng số, nên chúng tách được câu
-hỏi ``đồ thị chuyên gia có hơn đồ thị học từ dữ liệu hay không'' khỏi câu hỏi ``mật độ
-bao nhiêu là tối ưu'' --- xem RQ2 ở Chương~\ref{ch:thuc-nghiem}.
+Hai nguồn tri thức tiền đề nêu trên khác nhau cả về độ phủ lẫn hình dạng trọng số, nên
+chúng tách được câu hỏi ``đồ thị chuyên gia có tốt hơn đồ thị học từ dữ liệu hay không''
+khỏi câu hỏi ``mật độ bao nhiêu là tối ưu'', như trình bày ở RQ2 tại
+Chương~\ref{ch:thuc-nghiem}.
 
 \begin{remark}[Nút cô lập là ràng buộc thật, không phải chi tiết kỹ thuật]
-Số \emph{nút cô lập} phải được báo cáo cùng mật độ. Trên Junyi, đồ thị
-\emph{prerequisite} để $235/722$ khái niệm ($33\%$) không có cạnh ra, và
-\emph{prerequisite\_annotated} để $371/722$ ($51\%$). Ở một khái niệm không có cạnh ra,
-GKT không nhận được thông điệp nào và \textbf{thoái hoá đúng về DKT}. Kết quả trên
-\emph{prerequisite\_annotated} vì vậy phải đọc là ``GKT trên $49\%$ khái niệm cộng DKT
-trên phần còn lại'', chứ không phải ``GKT với đồ thị chuyên gia''.
+\label{rem:nut-co-lap}
+Số lượng \emph{nút cô lập} phải được báo cáo cùng với mật độ. Trên bộ Junyi, đồ thị
+\emph{prerequisite} để lại $235/722$ khái niệm ($33\%$) không có cạnh đi ra, còn đồ thị
+\emph{prerequisite\_annotated} để lại $371/722$ khái niệm ($51\%$). Tại một khái niệm
+không có cạnh đi ra, GKT không nhận được thông điệp nào và \textbf{thoái hoá đúng về
+DKT}. Vì vậy, kết quả trên \emph{prerequisite\_annotated} phải được đọc là ``GKT trên
+$49\%$ số khái niệm cộng với DKT trên phần còn lại'' chứ không phải ``GKT với đồ thị
+chuyên gia''. Hình~\ref{fig:do-thi-junyi} thể hiện điều này ở mức phân bố bậc ra.
 \end{remark}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{eda_junyi_concept_graph_prerequisite.pdf}
+  \caption[Đồ thị tiền đề của chuyên gia trên Junyi Academy]{Đồ thị \emph{prerequisite}
+  của Junyi Academy. Bảng con ở giữa là bằng chứng trực tiếp cho
+  Nhận xét~\ref{rem:nut-co-lap}: cột cao nhất nằm ở bậc ra bằng $0$ hoặc $1$, nghĩa là
+  phần lớn khái niệm có nhiều nhất một cạnh đi ra và $235$ khái niệm không có cạnh nào.
+  Bảng con bên phải cho thấy vì sao phép quét ngưỡng tỉa cạnh gần như không thay đổi
+  được gì trên đồ thị này: toàn bộ dải mật độ khả dĩ nằm trong khoảng
+  $\rho \in [0{,}0015;\ 0{,}0017]$, nhỏ hơn ba bậc độ lớn so với đồ thị \emph{dense}.}
+  \label{fig:do-thi-junyi}
+\end{figure}
 
 \section{Giao thức chia tập và chống rò rỉ dữ liệu}
 \label{sec:chia-tap}
-% TODO: Chia THEO HỌC SINH 80/20; 5-fold cross-validation trong tập train.
-% Nhấn mạnh: không chia theo tương tác - đây là nguyên nhân rò rỉ phổ biến.
+Đây là phần dễ làm sai nhất của cả đường ống, và cũng chính là phần mà
+\cite{liu2022pykt} chỉ ra là nguồn rò rỉ dữ liệu phổ biến nhất trong các công bố về theo
+dõi tri thức trước đó.
+
+\textbf{Nguyên tắc:} phép phân hoạch được thực hiện trên \emph{tập người học} và không
+bao giờ thực hiện trên tập tương tác. Cụ thể, hàm \code{split\_by\_learner} trong
+\code{src/data/preprocessor.py} trộn danh sách người học bằng một bộ sinh số giả ngẫu
+nhiên có seed cố định, lấy $20\%$ đầu tiên làm tập kiểm tra, còn $80\%$ còn lại được chia
+đều thành $5$ fold. Với mỗi fold $k$, fold đó giữ vai trò tập kiểm định phục vụ cơ chế
+dừng sớm, còn bốn fold còn lại là tập huấn luyện. Tệp phép chia lưu \emph{cả} danh sách
+người học \emph{và} danh sách hàng chuỗi thuộc mỗi phần, nên không một người học nào có
+thể đồng thời nằm ở hai phần.
+
+\begin{remark}[Vì sao chia theo tương tác làm AUC tăng giả]
+Nếu chia dữ liệu theo tương tác, các tương tác của \emph{cùng một} người học sẽ rơi vào
+cả tập huấn luyện và tập kiểm tra. Khi đó, mô hình không chỉ học ánh xạ ``lịch sử $\to$
+kết quả'' mà còn học được đặc điểm riêng của từng người học có mặt trong tập kiểm tra,
+tức một dạng ghi nhớ. Đây không phải một sai lệch nhỏ, bởi nó thay đổi chính đại lượng
+đang được báo cáo, từ ``mô hình tổng quát hoá sang người học mới tốt đến đâu'' thành ``mô
+hình nội suy trong nhóm người học đã thấy tốt đến đâu''. Đối với một hệ thống dạy học
+thực tế, chỉ đại lượng thứ nhất mới mang ý nghĩa.
+\end{remark}
+
+Hệ quả cần lưu ý khi đọc độ lệch chuẩn ở Chương~\ref{ch:thuc-nghiem} là: vì mỗi fold
+tương ứng với một \emph{nhóm người học} khác nhau, biến thiên giữa các fold gộp cả biến
+thiên do khởi tạo tham số lẫn biến thiên do \emph{người học nào rơi vào tập kiểm tra}.
+Trên một số bộ dữ liệu, thành phần thứ hai còn lớn hơn khoảng cách giữa hai mô hình, và
+đó là lý do phép kiểm định ở Mục~\ref{sec:kiem-dinh} phải ghép cặp theo fold.
 
 \section{Cài đặt mô hình trên khung làm việc thống nhất}
 \label{sec:cai-dat}
-% TODO: Hợp đồng chung BaseKTModel; vai trò của pyKT làm tham chiếu đối chiếu;
-% mô tả cấu trúc mã nguồn (src/data, src/models, src/training, src/evaluation).
+Ba mô hình được cài đặt lại từ mô tả trong bài báo gốc, trên một hợp đồng giao diện
+chung là \code{BaseKTModel} (\code{src/models/base.py}). Hợp đồng này quy định mọi mô
+hình đều nhận cùng một lô dữ liệu, gồm chuỗi khái niệm, chuỗi câu hỏi, chuỗi kết quả và
+mặt nạ đệm, sau đó trả về xác suất trả lời đúng cho từng bước. Riêng GKT nhận thêm ma
+trận kề, được nạp một lần và dùng chung cho mọi lô.
+
+Chính hợp đồng này làm cho phép so sánh trở nên có kiểm soát: vì cả ba mô hình đi qua
+đúng một vòng lặp huấn luyện, một hàm mất mát, một cơ chế dừng sớm và một bộ tính thước
+đo, nên mọi khác biệt quan sát được chỉ có thể đến từ kiến trúc. Cấu trúc mã nguồn phản
+ánh đúng sự phân tách đó:
+
+\begin{itemize}
+  \item \code{src/data/}: nạp dữ liệu, tiền xử lý, chia tập, dựng đồ thị, cùng các lớp
+        \code{Dataset} và \code{DataLoader}.
+  \item \code{src/models/}: ba mô hình cùng một registry ánh xạ tên trong tệp cấu hình
+        sang lớp cài đặt tương ứng.
+  \item \code{src/training/}: vòng lặp huấn luyện, hàm mất mát, cơ chế dừng sớm, ghi
+        checkpoint và đo chi phí.
+  \item \code{src/evaluation/}: các thước đo, kể cả thước đo tách theo vị trí bước dùng
+        cho RQ1.
+  \item \code{src/analysis/}: đọc thư mục \code{experiments/results/} rồi sinh bảng và
+        hình vẽ cho Chương~\ref{ch:thuc-nghiem}.
+\end{itemize}
+
+Thư viện pyKT \cite{liu2022pykt} được dùng làm \emph{tham chiếu đối chiếu} chứ không
+dùng làm thư viện phụ thuộc: kết quả của phần cài đặt trong đề tài được so với chỉ số AUC
+đã công bố của pyKT trên các benchmark có số liệu, với tiêu chí sai lệch không quá
+$0{,}01$ (Mục~\ref{sec:tai-hien}). Bộ Junyi nằm ngoài tập benchmark của pyKT nên không
+có số liệu tham chiếu.
 
 \section{Thước đo đánh giá}
 \label{sec:thuoc-do}
 
 \subsection{Chất lượng dự đoán}
-% TODO: AUC, ACC, RMSE - tính trên các bước thời gian hợp lệ (không phải padding).
+Nghiên cứu báo cáo ba thước đo, tất cả đều \emph{chỉ} được tính trên các bước thời gian
+thực, còn các bước đệm bị loại bỏ bằng mặt nạ trước khi tính
+(\code{src/evaluation/metrics.py}). Nếu bỏ sót bước loại này thì mọi con số sẽ bị pha
+loãng bởi các bước đệm mà mô hình dự đoán một cách vô nghĩa.
+
+\begin{description}
+  \item[AUC:] diện tích dưới đường cong ROC \cite{bradley1997auc}. Đây là
+        \textbf{thước đo chính}, bởi nó không phụ thuộc vào ngưỡng phân loại và cũng
+        không phụ thuộc vào mức cân bằng nhãn. Mức cơ sở của AUC luôn là $0{,}50$ bất kể
+        bộ dữ liệu nào, nên AUC là thước đo duy nhất trong ba thước đo này \emph{so sánh
+        chéo được} giữa bốn bộ dữ liệu.
+  \item[ACC:] tỷ lệ dự đoán đúng tại ngưỡng $0{,}5$. Thước đo này được báo cáo vì tính
+        trực quan, nhưng \emph{luôn} in kèm mức cơ sở đoán theo đa số của bộ dữ liệu
+        tương ứng: mức đó trải từ $0{,}3727$ tới $0{,}8288$, nên cùng một giá trị ACC có
+        thể là xuất sắc ở bộ này nhưng lại kém hơn một hằng số ở bộ khác.
+  \item[RMSE:] căn bậc hai của sai số bình phương trung bình giữa xác suất dự đoán và
+        nhãn nhị phân. Thước đo này bổ sung cho hai thước đo trên vì nó phạt cả
+        \emph{mức độ tự tin} sai chứ không chỉ phạt hướng dự đoán sai.
+\end{description}
 
 \subsection{Chi phí tính toán}
-% TODO: Thời gian huấn luyện/epoch, bộ nhớ GPU đỉnh, số tham số.
+Ba trục chi phí được đo cho mọi lượt chạy và được lưu vào khối \code{profile} của tệp
+\code{metrics.json}:
+
+\begin{description}
+  \item[Số tham số:] tổng số tham số học được. Đây là trục hay được báo cáo nhất và,
+        như Mục~\ref{sec:chi-phi} cho thấy, cũng là trục gây nhầm lẫn nhiều nhất.
+  \item[Số giây mỗi epoch:] thời gian thực của một lượt đi qua toàn bộ tập huấn luyện,
+        được đo trên phần cứng nêu ở Mục~\ref{sec:moi-truong}.
+  \item[Đỉnh bộ nhớ GPU:] mức cấp phát cực đại trong quá trình huấn luyện, lấy từ hàm
+        \code{torch.cuda.}\allowbreak\code{max\_memory\_allocated}. Đây là trục quyết
+        định \emph{mô hình có chạy được hay không} trên một cấu hình phần cứng cho
+        trước, và cũng là nguyên nhân trực tiếp của mọi phần cắt giảm phạm vi trong
+        nghiên cứu này.
+\end{description}
+
+Ba trục này được báo cáo \emph{riêng} chứ không gộp thành một điểm số tổng hợp, bởi
+chúng xếp hạng ba mô hình theo những thứ tự khác nhau, nên mọi cách gộp đều hàm chứa một
+lựa chọn về trọng số mà báo cáo này không có cơ sở để đưa ra thay cho người đọc.
 
 \section{Thiết kế các thí nghiệm biến thiên}
 \label{sec:thiet-ke-ablation}
-% TODO: RQ1 - max_seq_len in {50, 100, 200, 500} và AUC theo vị trí bước thời gian.
-%       RQ2 - loại đồ thị x mức tỉa cạnh -> AUC theo mật độ.
-%       RQ3 - ablation AKT: bỏ Rasch / thay monotonic attention / bỏ suy giảm khoảng cách.
+\paragraph{RQ1 về độ dài lịch sử, gồm hai nửa.} Nửa thứ nhất huấn luyện lại DKT và AKT
+ở các mức \code{max\_seq\_len} $\in \{50, 100, 200\}$ rồi đọc \emph{độ dốc}, tức phần
+chất lượng mà mỗi mô hình thu được khi được cấp thêm lịch sử. Nửa thứ hai không cần huấn
+luyện thêm: nó nạp lại checkpoint tốt nhất của mỗi lượt chạy chính rồi chấm lại tập kiểm
+tra, đồng thời tách kết quả theo \emph{vị trí} của bước trong chuỗi, gồm các dải từ $1$
+đến $20$, từ $21$ đến $100$ và từ $101$ đến $200$. Hai nửa này đo hai điều khác nhau:
+nửa đầu đo xem mô hình có \emph{dùng} được lịch sử dài hơn hay không, còn nửa sau đo xem
+chất lượng có \emph{suy giảm} theo thời gian hay không. Mô hình GKT bị loại khỏi cả hai
+nửa, bởi ba cửa sổ nhân với chi phí của GKT sẽ chiếm trọn ngân sách còn lại, và câu hỏi
+ở đây là về độ dài chuỗi chứ không phải về đồ thị.
+
+\paragraph{RQ2 về cấu trúc đồ thị.} Mô hình GKT được chạy lại với các cách xây đồ thị
+khác nhau đã nêu ở Mục~\ref{sec:do-thi}, và kết quả được đọc theo \emph{mật độ}
+$\rho = |E| / |V|^2$. Tương phản chính là giữa \emph{transition} (học từ dữ liệu, thưa)
+và \emph{dense} (nối mọi cặp khái niệm), bởi tương phản này tách được phần đóng góp của
+\emph{cơ chế truyền thông điệp} khỏi phần đóng góp của \emph{quan hệ cụ thể} được mã
+hoá. Mọi bảng của RQ2 đều bắt buộc in kèm số nút cô lập, với lý do nêu ở
+Ghi chú~\ref{rem:nut-co-lap}.
+
+\paragraph{RQ3 về cơ chế chú ý, theo thang ba bậc.} Mô hình AKT được chạy lại với ba
+biến thể, trong đó mỗi biến thể tắt đúng một thành phần:
+\begin{itemize}
+  \item \code{use\_rasch=false}: bỏ nhúng Rasch ở công thức~\eqref{eq:rasch-emb}, khi
+        đó các câu hỏi dùng chung nhúng khái niệm.
+  \item \code{monotonic\_attention=false}: bỏ hoàn toàn cơ chế suy giảm theo khoảng
+        cách và hạ về chú ý tích vô hướng thông thường.
+  \item \code{distance\_decay=false}: \emph{giữ} cơ chế suy giảm theo khoảng cách nhưng
+        đo khoảng cách bằng hiệu vị trí thô $|t - \tau|$ thay vì bằng đại lượng nhận
+        biết ngữ cảnh ở công thức~\eqref{eq:akt-dist}.
+\end{itemize}
+Biến thể thứ ba là biến thể mà bài báo gốc không báo cáo, đồng thời là biến thể tách
+được câu hỏi \emph{``cơ chế lãng quên có ích hay không''} khỏi câu hỏi \emph{``lãng quên
+theo ngữ cảnh có tốt hơn lãng quên theo vị trí hay không''}. Một phép ablation hai bậc
+dạng bật và tắt sẽ gộp hai câu hỏi đó lại và không phát hiện được kết quả nêu ở
+Mục~\ref{sec:rq3}.
 
 \section{Môi trường và quy trình thực nghiệm}
 \label{sec:moi-truong}
-% TODO: Phần cứng (CPU, RAM, GPU + VRAM), Python 3.11, PyTorch, PyTorch Geometric,
-% quản lý phụ thuộc bằng uv với uv.lock; cố định seed; 3 seed cho mỗi cấu hình;
-% báo cáo trung bình +- độ lệch chuẩn.
+\textbf{Phần cứng.} Toàn bộ nghiên cứu chạy trên một máy tính xách tay với CPU Intel
+Core i7-11800H ($8$ nhân, $16$ luồng, $2{,}30$~GHz), $38$~GB RAM và GPU NVIDIA GeForce
+RTX~3050~Ti Laptop có \textbf{$4$~GB VRAM}. Cả $306$ lượt huấn luyện đều chạy trên đúng
+một GPU này, với tổng thời gian đo được là $41{,}7$ giờ, trong đó $24{,}6$ giờ dành cho
+AKT, $16{,}4$ giờ cho GKT và $0{,}7$ giờ cho DKT. Dung lượng $4$~GB là ràng buộc chi
+phối toàn bộ thiết kế thực nghiệm và được bàn ở Mục~\ref{subsec:han-che-ngan-sach}.
+
+\textbf{Phần mềm.} Hệ điều hành Ubuntu $25.10$, Python $3.11.14$, PyTorch $2.13$ với
+CUDA $13.0$ \cite{paszke2019pytorch}, PyTorch Geometric \cite{fey2019pytorchgeometric}
+cho các phép toán đồ thị, scikit-learn \cite{pedregosa2011scikit} cho các thước đo, NumPy
+\cite{harris2020numpy} cho xử lý mảng, SciPy \cite{virtanen2020scipy} cho các kiểm định
+thống kê và Matplotlib \cite{hunter2007matplotlib} cho hình vẽ. Môi trường được quản lý
+bằng \code{uv} với tệp \code{uv.lock} được cam kết vào hệ thống quản lý phiên bản, nhờ
+đó có thể cài lại đúng phiên bản của mọi thư viện.
+
+\textbf{Quy trình chạy.} Mỗi cấu hình được chạy với ba giá trị seed
+$\{42, 1337, 2024\}$ và năm fold, tức $15$ lượt cho mỗi ô của ma trận, \emph{trừ} những
+ô đã bị cắt giảm và được khai báo ở Mục~\ref{sec:pham-vi-ma-tran}. Giá trị seed được cố
+định cho Python, NumPy và PyTorch ở đầu mỗi lượt chạy (\code{src/utils/seed.py}). Quá
+trình huấn luyện dùng thuật toán tối ưu Adam \cite{kingma2015adam}, tốc độ học
+$1 \times 10^{-3}$, dropout \cite{srivastava2014dropout} ở mức $0{,}2$ cho DKT và GKT
+cùng $0{,}05$ cho AKT, ngưỡng cắt gradient $10{,}0$, tối đa $200$ epoch với cơ chế dừng
+sớm theo \emph{AUC trên tập kiểm định} và tham số kiên nhẫn $10$ epoch. Việc dừng sớm
+theo AUC thay vì theo hàm mất mát là một quyết định có chủ ý: mức cân bằng nhãn trải từ
+$0{,}37$ tới $0{,}83$ giữa bốn bộ dữ liệu, nên hàm mất mát và AUC không đạt cực trị ở
+cùng một epoch, và AUC mới là đại lượng mà Chương~\ref{ch:thuc-nghiem} đem ra so
+sánh.
+
+Mọi kết quả đều được báo cáo dưới dạng trung bình $\pm$ độ lệch chuẩn qua các lượt chạy,
+kèm theo số lượt $n$ của từng ô.
 
 \section{Phương pháp phân tích thống kê}
 \label{sec:thong-ke}
-% TODO: Paired t-test / Wilcoxon signed-rank trên các seed và fold; mức ý nghĩa alpha = 0.05.
+Các phép so sánh cặp đôi được kiểm định bằng \emph{cả} kiểm định t ghép cặp \emph{và}
+kiểm định hạng có dấu Wilcoxon \cite{wilcoxon1945individual}, trong đó việc ghép cặp
+được thực hiện theo $(\text{seed}, \text{fold})$, nghĩa là mỗi cặp so sánh hai mô hình
+trên đúng cùng một tập kiểm tra. Bản thân việc ghép cặp quan trọng hơn việc lựa chọn
+phép kiểm định, bởi nó loại bỏ biến thiên do \emph{người học nào rơi vào tập kiểm tra},
+thành phần vốn lớn hơn khoảng cách giữa hai mô hình trên một số bộ dữ liệu.
+
+Hai phép kiểm định được báo cáo cùng nhau vì chúng trả lời cùng một câu hỏi dưới hai giả
+định khác nhau: kiểm định t giả định hiệu ghép cặp xấp xỉ phân phối chuẩn, còn kiểm định
+Wilcoxon chỉ giả định tính đối xứng; do đó một kết luận chỉ trụ vững được dưới một trong
+hai giả định là kết luận cần phát biểu dè dặt. Mức ý nghĩa được đặt là
+$\alpha = 0{,}05$, có hiệu chỉnh Holm \cite{holm1979sequential} qua các bộ dữ liệu trong
+cùng một bảng, và lấy giá trị $p$ bất lợi hơn trong hai phép kiểm định. Việc ưu tiên kiểm
+định phi tham số cùng yêu cầu bắt buộc hiệu chỉnh khi so sánh trên nhiều bộ dữ liệu tuân
+theo khuyến nghị của \textcite{demsar2006statistical} dành cho so sánh các bộ phân loại
+trên nhiều tập dữ liệu.
+
+Bên cạnh giá trị $p$, mọi phép so sánh đều báo cáo \textbf{hệ số ảnh hưởng} $d_z$, tức
+mức chênh trung bình chia cho độ lệch chuẩn của chính nó, cùng số fold mà mô hình chiếm
+ưu thế. Lý do là với $n = 15$ cặp, một khác biệt rất nhỏ nhưng nhất quán vẫn cho giá trị
+$p$ rất nhỏ. Giá trị $p$ trả lời câu hỏi ``khác biệt này có thật hay không'', còn chỉ có
+$d_z$ mới trả lời câu hỏi ``khác biệt này có đáng kể hay không''. Việc báo cáo $p$ mà
+không báo cáo $d_z$ là cách dễ nhất để một khác biệt chỉ $0{,}003$ AUC được trình bày
+như một cải tiến đáng kể.
+
+\textbf{Những trường hợp không tiến hành kiểm định.} Một ô chỉ có $3$ lượt chạy trên một
+giá trị seed duy nhất thì không được kiểm định: khi số cặp nhỏ hơn $6$, thống kê hạng có
+dấu không thể đạt tới mức $0{,}05$ \emph{về mặt số học}, đồng thời độ lệch chuẩn của một
+ô chỉ có một seed đã bỏ sót hoàn toàn biến thiên do khởi tạo tham số. Mọi ô GKT trong
+nghiên cứu này đều ở tình trạng đó, nên các phép so sánh có GKT tham gia chỉ được phát
+biểu như \emph{chiều hướng} chứ không kèm giá trị $p$.
